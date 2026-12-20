@@ -93,7 +93,7 @@ static void find_icon_path(const char *title_id, char *out, unsigned int out_siz
         "ux0:appmeta/%s/icon0.png",
         "ux0:app/%s/sce_sys/icon0.png"
     };
-    out[0] = '\\0';
+    out[0] = '\0';
     for (unsigned int i = 0; i < sizeof(formats) / sizeof(formats[0]); ++i) {
         char candidate[128];
         int n = snprintf(candidate, sizeof(candidate), formats[i], title_id);
@@ -102,7 +102,7 @@ static void find_icon_path(const char *title_id, char *out, unsigned int out_siz
         SceIoStat st;
         if (sceIoGetstat(candidate, &st) == 0 && SCE_S_ISREG(st.st_mode)) {
             strncpy(out, candidate, out_size - 1);
-            out[out_size - 1] = '\\0';
+            out[out_size - 1] = '\0';
             return;
         }
     }
