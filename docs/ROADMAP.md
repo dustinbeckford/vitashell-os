@@ -10,9 +10,11 @@
 - [ ] Test on PCH-1000 / 3.65 Enso
 
 ## Stage 1: real content
-- [x] Enumerate up to six installed user applications by read-only ux0:app scan and param.sfo title metadata
-- [ ] Add pagination and refresh for libraries larger than six titles
-- [ ] Read title metadata and LiveArea artwork without modifying installed titles
+- [x] Read-only scan of `ux0:app/` for installed title folders
+- [x] Bounds-checked extraction of `TITLE` from `sce_sys/param.sfo`
+- [x] Six-card scrolling viewport for up to 64 discovered titles
+- [ ] Add manual/automatic library refresh
+- [ ] Read LiveArea artwork without modifying installed titles
 - [ ] Add a bounded artwork cache
 - [ ] Implement launch through validated application-manager interfaces
 - [ ] Handle launch failure and return-to-dashboard behavior
