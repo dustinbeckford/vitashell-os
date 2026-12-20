@@ -12,8 +12,11 @@ not enumerate through undocumented AppMgr internals and does not modify any
 installed files.
 
 The application deliberately does not attempt to impersonate or replace
-SceShell. Launching is disabled until the title-ID launch path and return
-behavior are validated on the target firmware.
+SceShell. Launching uses the documented `sceAppMgrLaunchAppByUri` interface with a
+`psgm:play?titleid=<TITLE_ID>` URI. The call is integrated but remains
+hardware-unvalidated on the target firmware. Launch errors are surfaced in
+the footer. Successful app switching and return/resume behavior still require
+testing.
 
 ## Planned modules
 - ui/: dashboard composition, cards, quick panel, transitions
