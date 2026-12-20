@@ -14,7 +14,7 @@ A PS5-inspired dashboard prototype for the PS Vita OLED (PCH-1000), firmware 3.6
 - Title ID fallback when metadata is missing or malformed.
 - D-pad navigation, live clock, battery percentage and visual quick panel.
 
-Title launching, LiveArea artwork extraction, library refresh, touch navigation and shell integration are not implemented yet. The scanner and UI have not yet been compiled or tested on hardware.
+Title launching now uses the documented AppMgr URI interface. It has not yet been tested on the target Vita. LiveArea artwork extraction, library refresh, touch navigation and shell integration are not implemented yet. The scanner and UI have not yet been compiled or tested on hardware.
 
 ## Build prerequisites
 
