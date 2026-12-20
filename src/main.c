@@ -63,7 +63,7 @@ static void draw_background(void) {
 }
 
 static void draw_status(void) {
-    SceRtcDateTime dt;
+    SceRtcDateTime dt = {0};
     sceRtcGetCurrentClockLocalTime(&dt);
     char clock_text[32];
     snprintf(clock_text, sizeof(clock_text), "%02d:%02d", dt.hour, dt.minute);
@@ -186,7 +186,9 @@ static void draw_footer(void) {
 
 static void update_input(void) {
     SceCtrlData pad;
-    sceCtrlPeekBufferPositive(0, &pad, 1);
+    memset(&pad, 0, sizeof(pad));
+    if (sceCtrlPeekBufferPositive(0, &pad, 1) < 0)
+        return;
     unsigned int pressed = pad.buttons & ~previous_buttons;
     previous_buttons = pad.buttons;
 
@@ -221,8 +223,16 @@ int main(void) {
     }
 
     sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG);
-    vita2d_init();
+    if (vita2d_init() < 0) {
+        sceKernelExitProcess(1);
+        return 1;
+    }
     font = vita2d_load_default_pgf();
+    if (!font) {
+        vita2d_fini();
+        sceKernelExitProcess(1);
+        return 1;
+    }
     for (int i = 0; i < game_count; ++i) {
         if (installed_titles[i].icon_path[0] != '\\0')
             games[i].icon = vita2d_load_PNG_file(installed_titles[i].icon_path);
