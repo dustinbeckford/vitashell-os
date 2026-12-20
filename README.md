@@ -33,7 +33,7 @@ Generated VPK: `vitashell-os.vpk`.
 2. Install it with VitaShell.
 3. Launch VitaShell OS from its normal LiveArea bubble.
 4. Test navigation, rendering, clock/battery and suspend/resume.
-5. Exit through the normal system interface.
+6. Exit through the normal system interface.
 
 Do not add this prototype to `ur0:tai/config.txt`. It is not a shell plugin.
 
@@ -41,7 +41,7 @@ Do not add this prototype to `ur0:tai/config.txt`. It is not a shell plugin.
 | Input | Action |
 |---|---|
 | D-pad / left stick | Move between cards |
-| Cross | Select current card (placeholder) |
+| Cross | Select current card (launch not implemented) |
 | Triangle | Open / close quick panel |
 | Circle | Close quick panel |
 | Start | Toggle quick panel |
