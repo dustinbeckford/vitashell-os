@@ -1,0 +1,189 @@
+#include <stdio.h>
+#include <psp2/ctrl.h>
+#include <psp2/power.h>
+#include <psp2/rtc.h>
+#include <psp2/kernel/processmgr.h>
+#include <vita2d.h>
+
+#define SCREEN_W 960
+#define SCREEN_H 544
+#define CARD_W 206
+#define CARD_H 124
+#define CARD_GAP 18
+#define CARD_Y 310
+#define CARD_X 48
+#define CARD_COUNT 6
+
+typedef struct {
+    const char *title;
+    const char *subtitle;
+    unsigned int color;
+    const char *tag;
+} GameCard;
+
+static const GameCard games[CARD_COUNT] = {
+    {"ASTRO BOT", "FEATURED / ADVENTURE", 0xFF315FCB, "PLAY"},
+    {"GHOST OF TSUSHIMA", "ACTION / ADVENTURE", 0xFF6B4B39, "GAME"},
+    {"GRAN TURISMO", "RACING", 0xFF263F62, "GAME"},
+    {"HORIZON", "ACTION / RPG", 0xFF357D79, "GAME"},
+    {"SPIDER-MAN", "ACTION", 0xFF9B343A, "GAME"},
+    {"VITA HOMEBREW", "COLLECTION", 0xFF4C5472, "APPS"}
+};
+
+static int selected = 0;
+static int quick_open = 0;
+static unsigned int previous_buttons = 0;
+static vita2d_pgf *font;
+
+static unsigned int rgba(unsigned int r, unsigned int g,
+                         unsigned int b, unsigned int a) {
+    return (a << 24) | (b << 16) | (g << 8) | r;
+}
+
+static void draw_text(float x, float y, float scale,
+                      unsigned int color, const char *text) {
+    vita2d_pgf_draw_text(font, x, y, color, scale, text);
+}
+
+static void draw_background(void) {
+    vita2d_clear_screen();
+    vita2d_draw_rectangle(0, 0, SCREEN_W, SCREEN_H, rgba(7, 12, 27, 255));
+    vita2d_draw_rectangle(0, 0, SCREEN_W, 210, rgba(12, 28, 61, 255));
+    vita2d_draw_rectangle(0, 205, SCREEN_W, 2, rgba(43, 103, 210, 110));
+    for (int i = 0; i < 7; ++i) {
+        int y = 60 + i * 24;
+        vita2d_draw_rectangle(600 + i * 13, y, 360 - i * 22, 1,
+                              rgba(54, 110, 220, 22));
+    }
+}
+
+static void draw_status(void) {
+    SceRtcDateTime dt;
+    sceRtcGetCurrentClockLocalTime(&dt);
+    char clock_text[32];
+    snprintf(clock_text, sizeof(clock_text), "%02d:%02d", dt.hour, dt.minute);
+    int battery = scePowerGetBatteryLifePercent();
+    if (battery < 0) battery = 0;
+
+    draw_text(48, 42, 1.0f, rgba(174, 194, 229, 255), "VITASHELL OS");
+    draw_text(48, 70, 0.65f, rgba(100, 151, 255, 255),
+              "PLAYSTATION EDITION  /  HOME");
+    draw_text(790, 43, 0.9f, rgba(240, 245, 255, 255), clock_text);
+
+    char battery_text[24];
+    snprintf(battery_text, sizeof(battery_text), "%d%%", battery);
+    draw_text(885, 43, 0.75f, rgba(190, 208, 240, 255), battery_text);
+}
+
+static void draw_feature(void) {
+    const GameCard *g = &games[selected];
+    vita2d_draw_rectangle(48, 104, 864, 172, rgba(16, 31, 61, 255));
+    vita2d_draw_rectangle(48, 104, 7, 172, rgba(58, 132, 255, 255));
+    vita2d_draw_rectangle(590, 105, 322, 170, g->color);
+    vita2d_draw_rectangle(590, 105, 322, 170, rgba(6, 12, 25, 65));
+    vita2d_draw_rectangle(630, 135, 210, 2, rgba(255, 255, 255, 75));
+    vita2d_draw_rectangle(660, 160, 180, 2, rgba(255, 255, 255, 50));
+
+    draw_text(76, 145, 0.7f, rgba(105, 161, 255, 255), "FEATURED");
+    draw_text(76, 194, 1.45f, rgba(255, 255, 255, 255), g->title);
+    draw_text(77, 224, 0.68f, rgba(176, 195, 228, 255), g->subtitle);
+    draw_text(77, 253, 0.62f, rgba(115, 163, 241, 255),
+              "CROSS SELECT     TRIANGLE CONTROL CENTER");
+}
+
+static void draw_cards(void) {
+    draw_text(48, 299, 0.72f, rgba(213, 225, 248, 255), "YOUR GAMES");
+    for (int i = 0; i < CARD_COUNT; ++i) {
+        int x = CARD_X + i * (CARD_W + CARD_GAP);
+        unsigned int border = (i == selected)
+            ? rgba(75, 151, 255, 255) : rgba(45, 62, 91, 255);
+        unsigned int panel = (i == selected)
+            ? rgba(27, 48, 84, 255) : rgba(17, 27, 47, 255);
+        vita2d_draw_rectangle(x, CARD_Y, CARD_W, CARD_H, border);
+        vita2d_draw_rectangle(x + 2, CARD_Y + 2, CARD_W - 4,
+                              CARD_H - 4, panel);
+        vita2d_draw_rectangle(x + 2, CARD_Y + 2, CARD_W - 4, 65,
+                              games[i].color);
+        vita2d_draw_rectangle(x + 2, CARD_Y + 65, CARD_W - 4, 1,
+                              rgba(255, 255, 255, 35));
+        draw_text(x + 12, CARD_Y + 91, 0.55f,
+                  rgba(247, 249, 255, 255), games[i].title);
+        draw_text(x + 12, CARD_Y + 112, 0.45f,
+                  rgba(151, 174, 211, 255), games[i].tag);
+    }
+}
+
+static void draw_quick_panel(void) {
+    if (!quick_open) return;
+    vita2d_draw_rectangle(0, 0, SCREEN_W, SCREEN_H, rgba(0, 0, 0, 110));
+    vita2d_draw_rectangle(590, 70, 322, 405, rgba(18, 29, 52, 248));
+    vita2d_draw_rectangle(590, 70, 322, 4, rgba(61, 139, 255, 255));
+    draw_text(620, 112, 0.95f, rgba(255, 255, 255, 255), "CONTROL CENTER");
+    draw_text(620, 160, 0.65f, rgba(122, 171, 255, 255), "QUICK SETTINGS");
+    const char *items[] = {
+        "Wi-Fi / system shortcut",
+        "Bluetooth / system shortcut",
+        "Brightness / prototype",
+        "Volume / prototype",
+        "Power / system menu"
+    };
+    for (int i = 0; i < 5; ++i) {
+        int y = 194 + i * 48;
+        vita2d_draw_rectangle(614, y - 23, 274, 38, rgba(35, 51, 80, 255));
+        draw_text(630, y, 0.56f, rgba(225, 234, 250, 255), items[i]);
+    }
+    draw_text(620, 438, 0.52f, rgba(140, 170, 215, 255),
+              "TRIANGLE / START CLOSE");
+}
+
+static void draw_footer(void) {
+    vita2d_draw_rectangle(0, 510, SCREEN_W, 34, rgba(5, 9, 19, 255));
+    draw_text(48, 533, 0.52f, rgba(134, 157, 198, 255),
+              "D-PAD NAVIGATE   CROSS SELECT   TRIANGLE QUICK MENU");
+    draw_text(820, 533, 0.5f, rgba(93, 132, 198, 255), "BUILD 0.1");
+}
+
+static void update_input(void) {
+    SceCtrlData pad;
+    sceCtrlPeekBufferPositive(0, &pad, 1);
+    unsigned int pressed = pad.buttons & ~previous_buttons;
+    previous_buttons = pad.buttons;
+
+    if (pressed & SCE_CTRL_TRIANGLE) quick_open = !quick_open;
+    if (pressed & SCE_CTRL_START) quick_open = !quick_open;
+    if (pressed & SCE_CTRL_CIRCLE) quick_open = 0;
+    if (quick_open) return;
+
+    if (pressed & SCE_CTRL_RIGHT) {
+        if (selected < CARD_COUNT - 1) selected++;
+    }
+    if (pressed & SCE_CTRL_LEFT) {
+        if (selected > 0) selected--;
+    }
+    /* Cross intentionally does not launch until safe title discovery and
+       app-manager integration are implemented. */
+}
+
+int main(void) {
+    sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG);
+    vita2d_init();
+    font = vita2d_load_default_pgf();
+
+    while (1) {
+        update_input();
+        vita2d_start_drawing();
+        draw_background();
+        draw_status();
+        draw_feature();
+        draw_cards();
+        draw_quick_panel();
+        draw_footer();
+        vita2d_end_drawing();
+        vita2d_swap_buffers();
+        sceKernelDelayThread(16666);
+    }
+
+    vita2d_fini();
+    sceKernelExitProcess(0);
+    return 0;
+}
