@@ -14,7 +14,7 @@
 #define CARD_Y 310
 #define CARD_X 48
 #define CARD_COUNT 6
-#define TITLE_CAPACITY 6
+#define TITLE_CAPACITY VSHL_MAX_TITLES
 
 typedef struct {
     const char *title;
@@ -23,7 +23,7 @@ typedef struct {
     const char *tag;
 } GameCard;
 
-static GameCard games[CARD_COUNT];
+static GameCard games[TITLE_CAPACITY];
 static VshlTitle installed_titles[TITLE_CAPACITY];
 static int game_count = 0;
 static const unsigned int card_colors[CARD_COUNT] = {
@@ -107,24 +107,33 @@ static void draw_cards(void) {
                   "INSTALLED TITLES WILL APPEAR HERE");
         return;
     }
-    for (int i = 0; i < game_count; ++i) {
-        int x = CARD_X + i * (CARD_W + CARD_GAP);
-        unsigned int border = (i == selected)
+
+    int first = selected >= CARD_COUNT ? selected - CARD_COUNT + 1 : 0;
+    int visible = game_count - first;
+    if (visible > CARD_COUNT) visible = CARD_COUNT;
+
+    for (int slot = 0; slot < visible; ++slot) {
+        int index = first + slot;
+        int x = CARD_X + slot * (CARD_W + CARD_GAP);
+        unsigned int border = (index == selected)
             ? rgba(75, 151, 255, 255) : rgba(45, 62, 91, 255);
-        unsigned int panel = (i == selected)
+        unsigned int panel = (index == selected)
             ? rgba(27, 48, 84, 255) : rgba(17, 27, 47, 255);
         vita2d_draw_rectangle(x, CARD_Y, CARD_W, CARD_H, border);
         vita2d_draw_rectangle(x + 2, CARD_Y + 2, CARD_W - 4,
                               CARD_H - 4, panel);
         vita2d_draw_rectangle(x + 2, CARD_Y + 2, CARD_W - 4, 65,
-                              games[i].color);
+                              games[index].color);
         vita2d_draw_rectangle(x + 2, CARD_Y + 65, CARD_W - 4, 1,
                               rgba(255, 255, 255, 35));
         draw_text(x + 7, CARD_Y + 91, 0.40f,
-                  rgba(247, 249, 255, 255), games[i].title);
+                  rgba(247, 249, 255, 255), games[index].title);
         draw_text(x + 7, CARD_Y + 112, 0.40f,
-                  rgba(151, 174, 211, 255), games[i].tag);
+                  rgba(151, 174, 211, 255), games[index].tag);
     }
+    char count_text[32];
+    snprintf(count_text, sizeof(count_text), "%d / %d", selected + 1, game_count);
+    draw_text(830, 299, 0.58f, rgba(151, 174, 211, 255), count_text);
 }
 
 static void draw_quick_panel(void) {
