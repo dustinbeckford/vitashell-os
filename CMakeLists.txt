@@ -11,7 +11,7 @@ set(VITA_APP_NAME "VitaShell OS")
 set(VITA_TITLEID "VSHL00001")
 set(VITA_VERSION "0.1")
 
-add_executable(vitashell_os src/main.c)
+add_executable(vitashell_os src/main.c src/content/library.c)
 target_compile_options(vitashell_os PRIVATE -Wall -Wextra -O2)
 
 target_link_libraries(vitashell_os
@@ -21,6 +21,7 @@ target_link_libraries(vitashell_os
     ScePower_stub
     SceRtc_stub
     SceKernel_stub
+    SceIofilemgr_stub
 )
 
 vita_create_self(eboot.bin vitashell_os UNSAFE)
