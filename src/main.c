@@ -7,9 +7,9 @@
 
 #define SCREEN_W 960
 #define SCREEN_H 544
-#define CARD_W 206
+#define CARD_W 132
 #define CARD_H 124
-#define CARD_GAP 18
+#define CARD_GAP 12
 #define CARD_Y 310
 #define CARD_X 48
 #define CARD_COUNT 6
@@ -106,9 +106,9 @@ static void draw_cards(void) {
                               games[i].color);
         vita2d_draw_rectangle(x + 2, CARD_Y + 65, CARD_W - 4, 1,
                               rgba(255, 255, 255, 35));
-        draw_text(x + 12, CARD_Y + 91, 0.55f,
+        draw_text(x + 7, CARD_Y + 91, 0.40f,
                   rgba(247, 249, 255, 255), games[i].title);
-        draw_text(x + 12, CARD_Y + 112, 0.45f,
+        draw_text(x + 7, CARD_Y + 112, 0.40f,
                   rgba(151, 174, 211, 255), games[i].tag);
     }
 }
