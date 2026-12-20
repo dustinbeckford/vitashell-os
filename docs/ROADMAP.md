@@ -16,7 +16,7 @@
 - [ ] Add manual/automatic library refresh
 - [ ] Read LiveArea artwork without modifying installed titles
 - [ ] Add a bounded artwork cache
-- [ ] Implement launch through validated application-manager interfaces
+- [ ] Validate title-ID launch through Vita application-manager interfaces
 - [ ] Handle launch failure and return-to-dashboard behavior
 
 ## Stage 2: system integration research
