@@ -33,6 +33,7 @@ Generated VPK: `vitashell-os.vpk`.
 2. Install it with VitaShell.
 3. Launch VitaShell OS from its normal LiveArea bubble.
 4. Test navigation, rendering, clock/battery and suspend/resume.
+5. Confirm installed titles appear from `ux0:app/`.
 6. Exit through the normal system interface.
 
 Do not add this prototype to `ur0:tai/config.txt`. It is not a shell plugin.
