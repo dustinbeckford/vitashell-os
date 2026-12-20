@@ -1,33 +1,47 @@
 # Architecture
 
 ## Current prototype
-src/main.c is a standalone Vita homebrew application using Vita2D. It draws
-the dashboard and reads controller, RTC and battery state.
 
-src/content/library.c performs a bounded, read-only scan of `ux0:app/`.
-It accepts directory names that look like Vita Title IDs, reads only each
-candidate's `sce_sys/param.sfo`, and extracts the `TITLE` string using
-bounds-checked parsing. The current UI displays a six-card viewport over the discovered title list (up to 64 entries). It loads icon textures when available. It does
-not enumerate through undocumented AppMgr internals and does not modify any
-installed files.
+`src/main.c` is a standalone Vita homebrew application using Vita2D. It
+renders the dashboard, reads controller / RTC / battery state, draws available
+installed-title icons, and issues launch requests for the selected title.
 
-The application deliberately does not attempt to impersonate or replace
-SceShell. Launching uses the documented `sceAppMgrLaunchAppByUri` interface with a
-`psgm:play?titleid=<TITLE_ID>` URI. The call is integrated but remains
-hardware-unvalidated on the target firmware. Launch errors are surfaced in
-the footer. Successful app switching and return/resume behavior still require
-testing.
+`src/content/library.c` performs a bounded, read-only scan of `ux0:app/`.
+It accepts directory names that match the expected Title ID character pattern,
+reads only each candidate's `sce_sys/param.sfo`, and extracts the `TITLE`
+string with bounds-checked parsing. The current limit is 64 titles, displayed
+through a six-card scrolling viewport.
+
+Icon lookup checks `ux0:appmeta/<TITLE_ID>/icon0.png` first, then
+`ux0:app/<TITLE_ID>/sce_sys/icon0.png`. Missing or unreadable art falls back
+to the dashboard's generated color tile. Icon loading uses Vita2D PNG
+textures; artwork is treated as optional and untrusted.
+
+Launching uses the documented `sceAppMgrLaunchAppByUri` interface with a
+`psgm:play?titleid=<TITLE_ID>` URI and the documented direct-launch flag.
+The call is integrated, but launch success, app switching, suspend/resume,
+and return behavior remain unverified on the target PCH-1000 / firmware 3.65.
+
+## Not yet implemented
+
+- Landscape LiveArea background art and texture cache.
+- Library refresh and metadata change detection.
+- Touch navigation and richer input abstraction.
+- PS button, system notifications, quick-menu integration and shell lifecycle.
+- taiHEN shell plugin or any replacement of SceShell.
 
 ## Planned modules
-- ui/: dashboard composition, cards, quick panel, transitions
-- input/: controller and touchscreen input abstraction
-- content/: installed-title enumeration and metadata
-- artwork/: image decoding, scaling and cache
-- platform/: battery, clock, power and system integration
-- launcher/: validated title-launch requests
-- shell_plugin/: separate future taiHEN module, only after interface research
+
+- `ui/`: dashboard composition, cards, quick panel, transitions
+- `input/`: controller and touchscreen input abstraction
+- `content/`: installed-title enumeration and metadata
+- `artwork/`: image decoding, scaling and cache
+- `platform/`: battery, clock, power and system integration
+- `launcher/`: validated title-launch requests
+- `shell_plugin/`: separate future taiHEN module, only after interface research
 
 ## Trust boundaries
+
 Treat title metadata and artwork as untrusted input. Bound all file access to
 expected Vita storage locations. Shell-level hooks, if ever added, must be
 isolated from the dashboard process and have a documented disable path.
