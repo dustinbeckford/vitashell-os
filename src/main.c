@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <string.h>
 #include <psp2/ctrl.h>
 #include <psp2/power.h>
 #include <psp2/rtc.h>
@@ -13,6 +14,7 @@
 #define CARD_Y 310
 #define CARD_X 48
 #define CARD_COUNT 6
+#define TITLE_CAPACITY 6
 
 typedef struct {
     const char *title;
@@ -21,13 +23,12 @@ typedef struct {
     const char *tag;
 } GameCard;
 
-static const GameCard games[CARD_COUNT] = {
-    {"ASTRO BOT", "FEATURED / ADVENTURE", 0xFF315FCB, "PLAY"},
-    {"GHOST OF TSUSHIMA", "ACTION / ADVENTURE", 0xFF6B4B39, "GAME"},
-    {"GRAN TURISMO", "RACING", 0xFF263F62, "GAME"},
-    {"HORIZON", "ACTION / RPG", 0xFF357D79, "GAME"},
-    {"SPIDER-MAN", "ACTION", 0xFF9B343A, "GAME"},
-    {"VITA HOMEBREW", "COLLECTION", 0xFF4C5472, "APPS"}
+static GameCard games[CARD_COUNT];
+static VshlTitle installed_titles[TITLE_CAPACITY];
+static int game_count = 0;
+static const unsigned int card_colors[CARD_COUNT] = {
+    0xFF315FCB, 0xFF6B4B39, 0xFF263F62,
+    0xFF357D79, 0xFF9B343A, 0xFF4C5472
 };
 
 static int selected = 0;
@@ -76,6 +77,14 @@ static void draw_status(void) {
 }
 
 static void draw_feature(void) {
+    if (game_count == 0) {
+        vita2d_draw_rectangle(48, 104, 864, 172, rgba(16, 31, 61, 255));
+        draw_text(76, 145, 0.7f, rgba(105, 161, 255, 255), "GAME LIBRARY");
+        draw_text(76, 194, 1.1f, rgba(255, 255, 255, 255), "NO TITLES FOUND");
+        draw_text(77, 224, 0.62f, rgba(176, 195, 228, 255),
+                  "CHECK ux0:app AND REFRESH THE LIBRARY");
+        return;
+    }
     const GameCard *g = &games[selected];
     vita2d_draw_rectangle(48, 104, 864, 172, rgba(16, 31, 61, 255));
     vita2d_draw_rectangle(48, 104, 7, 172, rgba(58, 132, 255, 255));
@@ -93,7 +102,12 @@ static void draw_feature(void) {
 
 static void draw_cards(void) {
     draw_text(48, 299, 0.72f, rgba(213, 225, 248, 255), "YOUR GAMES");
-    for (int i = 0; i < CARD_COUNT; ++i) {
+    if (game_count == 0) {
+        draw_text(48, 350, 0.62f, rgba(151, 174, 211, 255),
+                  "INSTALLED TITLES WILL APPEAR HERE");
+        return;
+    }
+    for (int i = 0; i < game_count; ++i) {
         int x = CARD_X + i * (CARD_W + CARD_GAP);
         unsigned int border = (i == selected)
             ? rgba(75, 151, 255, 255) : rgba(45, 62, 91, 255);
@@ -155,16 +169,26 @@ static void update_input(void) {
     if (quick_open) return;
 
     if (pressed & SCE_CTRL_RIGHT) {
-        if (selected < CARD_COUNT - 1) selected++;
+        if (selected < game_count - 1) selected++;
     }
     if (pressed & SCE_CTRL_LEFT) {
         if (selected > 0) selected--;
     }
-    /* Cross intentionally does not launch until safe title discovery and
-       app-manager integration are implemented. */
+    /* Launching stays disabled until the title-ID launch path is tested
+       on the target firmware and failure/return behavior is handled. */
 }
 
 int main(void) {
+    memset(installed_titles, 0, sizeof(installed_titles));
+    memset(games, 0, sizeof(games));
+    game_count = vshl_library_scan(installed_titles, TITLE_CAPACITY);
+    for (int i = 0; i < game_count; ++i) {
+        games[i].title = installed_titles[i].title;
+        games[i].subtitle = installed_titles[i].title_id;
+        games[i].color = card_colors[i % CARD_COUNT];
+        games[i].tag = "INSTALLED";
+    }
+
     sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG);
     vita2d_init();
     font = vita2d_load_default_pgf();
