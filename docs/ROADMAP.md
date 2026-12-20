@@ -10,7 +10,8 @@
 - [ ] Test on PCH-1000 / 3.65 Enso
 
 ## Stage 1: real content
-- [ ] Enumerate installed user applications using documented Vita APIs
+- [x] Enumerate up to six installed user applications by read-only ux0:app scan and param.sfo title metadata
+- [ ] Add pagination and refresh for libraries larger than six titles
 - [ ] Read title metadata and LiveArea artwork without modifying installed titles
 - [ ] Add a bounded artwork cache
 - [ ] Implement launch through validated application-manager interfaces
