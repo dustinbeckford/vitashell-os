@@ -58,4 +58,4 @@ Do not add this prototype to `ur0:tai/config.txt`. It is not a shell plugin.
 - Keep stock LiveArea recoverable throughout development.
 - Validate each system interface on the exact firmware before integration.
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+See [docs/ROADMAP.md](docs/ROADMAP.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/SHELL_INTEGRATION_RESEARCH.md](docs/SHELL_INTEGRATION_RESEARCH.md) for the staged SceShell plan.
