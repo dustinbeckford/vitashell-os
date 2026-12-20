@@ -234,7 +234,7 @@ int main(void) {
         return 1;
     }
     for (int i = 0; i < game_count; ++i) {
-        if (installed_titles[i].icon_path[0] != '\\0')
+        if (installed_titles[i].icon_path[0] != '\0')
             games[i].icon = vita2d_load_PNG_file(installed_titles[i].icon_path);
     }
 
