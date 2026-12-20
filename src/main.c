@@ -23,6 +23,7 @@ typedef struct {
     const char *subtitle;
     unsigned int color;
     const char *tag;
+    vita2d_texture *icon;
 } GameCard;
 
 static GameCard games[TITLE_CAPACITY];
@@ -93,8 +94,12 @@ static void draw_feature(void) {
     vita2d_draw_rectangle(48, 104, 7, 172, rgba(58, 132, 255, 255));
     vita2d_draw_rectangle(590, 105, 322, 170, g->color);
     vita2d_draw_rectangle(590, 105, 322, 170, rgba(6, 12, 25, 65));
-    vita2d_draw_rectangle(630, 135, 210, 2, rgba(255, 255, 255, 75));
-    vita2d_draw_rectangle(660, 160, 180, 2, rgba(255, 255, 255, 50));
+    if (g->icon)
+        vita2d_draw_texture_scale(g->icon, 671, 110, 1.25f, 1.25f);
+    else {
+        vita2d_draw_rectangle(630, 135, 210, 2, rgba(255, 255, 255, 75));
+        vita2d_draw_rectangle(660, 160, 180, 2, rgba(255, 255, 255, 50));
+    }
 
     draw_text(76, 145, 0.7f, rgba(105, 161, 255, 255), "FEATURED");
     draw_text(76, 194, 1.45f, rgba(255, 255, 255, 255), g->title);
@@ -127,6 +132,9 @@ static void draw_cards(void) {
                               CARD_H - 4, panel);
         vita2d_draw_rectangle(x + 2, CARD_Y + 2, CARD_W - 4, 65,
                               games[index].color);
+        if (games[index].icon)
+            vita2d_draw_texture_scale(games[index].icon, x + 3, CARD_Y + 3,
+                                      0.5f, 0.5f);
         vita2d_draw_rectangle(x + 2, CARD_Y + 65, CARD_W - 4, 1,
                               rgba(255, 255, 255, 35));
         draw_text(x + 7, CARD_Y + 91, 0.40f,
@@ -215,6 +223,10 @@ int main(void) {
     sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG);
     vita2d_init();
     font = vita2d_load_default_pgf();
+    for (int i = 0; i < game_count; ++i) {
+        if (installed_titles[i].icon_path[0] != '\\0')
+            games[i].icon = vita2d_load_PNG_file(installed_titles[i].icon_path);
+    }
 
     while (1) {
         update_input();
