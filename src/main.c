@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <psp2/ctrl.h>
+#include <psp2/appmgr.h>
 #include <psp2/power.h>
 #include <psp2/rtc.h>
 #include <psp2/kernel/processmgr.h>
@@ -34,6 +35,7 @@ static const unsigned int card_colors[CARD_COUNT] = {
 
 static int selected = 0;
 static int quick_open = 0;
+static int launch_error = 0;
 static unsigned int previous_buttons = 0;
 static vita2d_pgf *font;
 
@@ -164,7 +166,14 @@ static void draw_footer(void) {
     vita2d_draw_rectangle(0, 510, SCREEN_W, 34, rgba(5, 9, 19, 255));
     draw_text(48, 533, 0.52f, rgba(134, 157, 198, 255),
               "D-PAD NAVIGATE   CROSS SELECT   TRIANGLE QUICK MENU");
-    draw_text(820, 533, 0.5f, rgba(93, 132, 198, 255), "BUILD 0.1");
+    if (launch_error < 0) {
+        char error_text[40];
+        snprintf(error_text, sizeof(error_text), "LAUNCH ERROR %08X",
+                 (unsigned int)launch_error);
+        draw_text(690, 533, 0.48f, rgba(255, 135, 135, 255), error_text);
+    } else {
+        draw_text(820, 533, 0.5f, rgba(93, 132, 198, 255), "BUILD 0.1");
+    }
 }
 
 static void update_input(void) {
@@ -184,8 +193,12 @@ static void update_input(void) {
     if (pressed & SCE_CTRL_LEFT) {
         if (selected > 0) selected--;
     }
-    /* Launching stays disabled until the title-ID launch path is tested
-       on the target firmware and failure/return behavior is handled. */
+    if ((pressed & SCE_CTRL_CROSS) && game_count > 0) {
+        char uri[64];
+        snprintf(uri, sizeof(uri), "psgm:play?titleid=%s",
+                 games[selected].subtitle);
+        launch_error = sceAppMgrLaunchAppByUri(0x20000, uri);
+    }
 }
 
 int main(void) {
