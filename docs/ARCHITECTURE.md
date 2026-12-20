@@ -2,8 +2,18 @@
 
 ## Current prototype
 src/main.c is a standalone Vita homebrew application using Vita2D. It draws
-the dashboard and reads controller, RTC and battery state. It deliberately
-does not attempt to impersonate or replace SceShell.
+the dashboard and reads controller, RTC and battery state.
+
+src/content/library.c performs a bounded, read-only scan of `ux0:app/`.
+It accepts directory names that look like Vita Title IDs, reads only each
+candidate's `sce_sys/param.sfo`, and extracts the `TITLE` string using
+bounds-checked parsing. The current UI displays at most six entries. It does
+not enumerate through undocumented AppMgr internals and does not modify any
+installed files.
+
+The application deliberately does not attempt to impersonate or replace
+SceShell. Launching is disabled until the title-ID launch path and return
+behavior are validated on the target firmware.
 
 ## Planned modules
 - ui/: dashboard composition, cards, quick panel, transitions
