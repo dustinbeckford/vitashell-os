@@ -32,22 +32,24 @@ static int copy_sfo_string(const unsigned char *data, unsigned int size,
     unsigned int value_offset = read_u32(data + 12);
     unsigned int count = read_u32(data + 16);
 
-    if (key_offset > size || value_offset > size || out_size == 0)
+    if (key_offset > size || value_offset > size || out_size == 0 ||
+        count > (size - SFO_HEADER_BYTES) / SFO_INDEX_BYTES)
         return 0;
 
     for (unsigned int i = 0; i < count; ++i) {
         unsigned int entry = SFO_HEADER_BYTES + i * SFO_INDEX_BYTES;
-        if (entry > size || size - entry < SFO_INDEX_BYTES)
-            return 0;
-
         unsigned int key_rel = read_u16(data + entry);
+        unsigned int format = read_u16(data + entry + 2);
         unsigned int value_len = read_u32(data + entry + 4);
         unsigned int value_rel = read_u32(data + entry + 12);
-        unsigned int key_pos = key_offset + key_rel;
-        unsigned int value_pos = value_offset + value_rel;
+        uint64_t key_pos_wide = (uint64_t)key_offset + key_rel;
+        uint64_t value_pos_wide = (uint64_t)value_offset + value_rel;
 
-        if (key_pos >= size || value_pos > size ||
-            value_len > size - value_pos)
+        if (key_pos_wide >= size || value_pos_wide > size)
+            continue;
+        unsigned int key_pos = (unsigned int)key_pos_wide;
+        unsigned int value_pos = (unsigned int)value_pos_wide;
+        if (value_len > size - value_pos)
             continue;
 
         const char *key = (const char *)(data + key_pos);
@@ -56,7 +58,7 @@ static int copy_sfo_string(const unsigned char *data, unsigned int size,
         while (key_len < key_limit && key[key_len] != '\0') key_len++;
 
         if (key_len != strlen(wanted_key) ||
-            memcmp(key, wanted_key, key_len) != 0)
+            memcmp(key, wanted_key, key_len) != 0 || format != 0x0204)
             continue;
 
         unsigned int n = value_len;
