@@ -16,8 +16,9 @@
 - [ ] Add manual/automatic library refresh
 - [ ] Read LiveArea artwork without modifying installed titles
 - [ ] Add a bounded artwork cache
-- [ ] Validate title-ID launch through Vita application-manager interfaces
-- [ ] Handle launch failure and return-to-dashboard behavior
+- [x] Add title-ID launch request through documented AppMgr URI interface
+- [x] Display launch errors returned by AppMgr
+- [ ] Validate launch and return-to-dashboard behavior on PCH-1000 / 3.65 Enso
 
 ## Stage 2: system integration research
 - [ ] Map SceShell plugin load order and module dependencies
