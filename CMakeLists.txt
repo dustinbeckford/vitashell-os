@@ -22,6 +22,7 @@ target_link_libraries(vitashell_os
     SceRtc_stub
     SceKernel_stub
     SceIofilemgr_stub
+    SceAppMgr_stub
 )
 
 vita_create_self(eboot.bin vitashell_os UNSAFE)
