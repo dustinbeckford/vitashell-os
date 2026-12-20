@@ -88,6 +88,26 @@ static int read_title_name(const char *path, char *out, unsigned int out_size) {
     return copy_sfo_string(sfo, (unsigned int)got, "TITLE", out, out_size);
 }
 
+static void find_icon_path(const char *title_id, char *out, unsigned int out_size) {
+    static const char *formats[] = {
+        "ux0:appmeta/%s/icon0.png",
+        "ux0:app/%s/sce_sys/icon0.png"
+    };
+    out[0] = '\\0';
+    for (unsigned int i = 0; i < sizeof(formats) / sizeof(formats[0]); ++i) {
+        char candidate[128];
+        int n = snprintf(candidate, sizeof(candidate), formats[i], title_id);
+        if (n < 0 || n >= (int)sizeof(candidate))
+            continue;
+        SceIoStat st;
+        if (sceIoGetstat(candidate, &st) == 0 && SCE_S_ISREG(st.st_mode)) {
+            strncpy(out, candidate, out_size - 1);
+            out[out_size - 1] = '\\0';
+            return;
+        }
+    }
+}
+
 static int valid_title_id(const char *name) {
     size_t n = strlen(name);
     if (n < 9 || n >= VSHL_TITLE_ID_LEN) return 0;
@@ -129,6 +149,8 @@ int vshl_library_scan(VshlTitle *out, int capacity) {
                              sizeof(candidate.title)))
             strncpy(candidate.title, candidate.title_id,
                     sizeof(candidate.title) - 1);
+        find_icon_path(candidate.title_id, candidate.icon_path,
+                       sizeof(candidate.icon_path));
 
         out[count++] = candidate;
     }
