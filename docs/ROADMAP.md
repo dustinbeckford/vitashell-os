@@ -13,12 +13,13 @@
 - [x] Read-only scan of `ux0:app/` for installed title folders
 - [x] Bounds-checked extraction of `TITLE` from `sce_sys/param.sfo`
 - [x] Six-card scrolling viewport for up to 64 discovered titles
-- [ ] Add manual/automatic library refresh
-- [ ] Read LiveArea artwork without modifying installed titles
-- [ ] Add a bounded artwork cache
+- [x] Resolve and display installed `icon0.png` artwork when available
 - [x] Add title-ID launch request through documented AppMgr URI interface
 - [x] Display launch errors returned by AppMgr
-- [ ] Validate launch and return-to-dashboard behavior on PCH-1000 / 3.65 Enso
+- [ ] Validate title launching and suspend/resume on PCH-1000 / 3.65 Enso
+- [ ] Add manual/automatic library refresh
+- [ ] Read landscape LiveArea artwork
+- [ ] Add a bounded artwork cache
 
 ## Stage 2: system integration research
 - [ ] Map SceShell plugin load order and module dependencies
