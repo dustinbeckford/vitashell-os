@@ -22,6 +22,8 @@
 - [ ] Add a bounded artwork cache
 
 ## Stage 2: system integration research
+- [ ] Build an opt-in no-op taiHEN plugin for lifecycle observation only
+- [ ] Map SceShell page lifecycle without arbitrary pointer dereferences
 - [ ] Map SceShell plugin load order and module dependencies
 - [ ] Compare psp2xmb and VitaOS plugin approaches
 - [ ] Identify supported interfaces for PS-button and quick-menu events
