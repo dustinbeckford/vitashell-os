@@ -5,6 +5,7 @@
 #include <psp2/rtc.h>
 #include <psp2/kernel/processmgr.h>
 #include <vita2d.h>
+#include "content/library.h"
 
 #define SCREEN_W 960
 #define SCREEN_H 544
