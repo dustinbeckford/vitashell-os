@@ -24,7 +24,6 @@ static unsigned int read_u32(const unsigned char *p) {
 }
 
 static int copy_sfo_string(const unsigned char *data, unsigned int size,
-                           unsigned int key_table, unsigned int data_table,
                            const char *wanted_key, char *out, unsigned int out_size) {
     if (size < SFO_HEADER_BYTES || read_u32(data) != 0x46535000)
         return 0;
@@ -33,8 +32,7 @@ static int copy_sfo_string(const unsigned char *data, unsigned int size,
     unsigned int value_offset = read_u32(data + 12);
     unsigned int count = read_u32(data + 16);
 
-    if (key_offset > size || value_offset > size ||
-        key_table > size || data_table > size)
+    if (key_offset > size || value_offset > size || out_size == 0)
         return 0;
 
     for (unsigned int i = 0; i < count; ++i) {
@@ -85,8 +83,7 @@ static int read_title_name(const char *path, char *out, unsigned int out_size) {
     sceIoClose(fd);
     if (got != st.st_size) return 0;
 
-    return copy_sfo_string(sfo, (unsigned int)got, 0, 0, "TITLE",
-                           out, out_size);
+    return copy_sfo_string(sfo, (unsigned int)got, "TITLE", out, out_size);
 }
 
 static int valid_title_id(const char *name) {
