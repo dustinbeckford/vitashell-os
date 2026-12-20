@@ -7,7 +7,7 @@ the dashboard and reads controller, RTC and battery state.
 src/content/library.c performs a bounded, read-only scan of `ux0:app/`.
 It accepts directory names that look like Vita Title IDs, reads only each
 candidate's `sce_sys/param.sfo`, and extracts the `TITLE` string using
-bounds-checked parsing. The current UI displays at most six entries. It does
+bounds-checked parsing. The current UI displays a six-card viewport over the discovered title list (up to 64 entries). It loads icon textures when available. It does
 not enumerate through undocumented AppMgr internals and does not modify any
 installed files.
 
