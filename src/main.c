@@ -4,6 +4,7 @@
 #include <psp2/appmgr.h>
 #include <psp2/power.h>
 #include <psp2/rtc.h>
+#include <psp2/touch.h>
 #include <psp2/kernel/processmgr.h>
 #include <vita2d.h>
 #include "content/library.h"
@@ -38,6 +39,7 @@ static int selected = 0;
 static int quick_open = 0;
 static int launch_error = 0;
 static unsigned int previous_buttons = 0;
+static int touch_was_down = 0;
 static vita2d_pgf *font;
 
 static unsigned int rgba(unsigned int r, unsigned int g,
@@ -182,6 +184,54 @@ static void draw_footer(void) {
     } else {
         draw_text(820, 533, 0.5f, rgba(93, 132, 198, 255), "BUILD 0.1");
     }
+}
+
+static int clamp_int(int value, int low, int high) {
+    if (value < low) return low;
+    if (value > high) return high;
+    return value;
+}
+
+static void launch_selected_title(void) {
+    if (game_count <= 0) return;
+    char uri[64];
+    snprintf(uri, sizeof(uri), "psgm:play?titleid=%s",
+             games[selected].subtitle);
+    launch_error = sceAppMgrLaunchAppByUri(0x20000, uri);
+}
+
+static void update_touch(void) {
+    SceTouchData touch;
+    memset(&touch, 0, sizeof(touch));
+    int result = sceTouchPeek(SCE_TOUCH_PORT_FRONT, &touch, 1);
+    int is_down = result > 0 && touch.reportNum > 0;
+
+    if (is_down && !touch_was_down) {
+        int x = clamp_int((touch.report[0].x * SCREEN_W) / 1920, 0, SCREEN_W - 1);
+        int y = clamp_int((touch.report[0].y * SCREEN_H) / 1088, 0, SCREEN_H - 1);
+
+        if (quick_open) {
+            if (x < 590 || y > 475) quick_open = 0;
+        } else if (game_count > 0 && y >= CARD_Y && y < CARD_Y + CARD_H) {
+            int first = selected >= CARD_COUNT ? selected - CARD_COUNT + 1 : 0;
+            int slot = (x - CARD_X) / (CARD_W + CARD_GAP);
+            int local_x = (x - CARD_X) % (CARD_W + CARD_GAP);
+            int visible = game_count - first;
+            if (visible > CARD_COUNT) visible = CARD_COUNT;
+            if (x >= CARD_X && slot >= 0 && slot < visible &&
+                local_x < CARD_W) {
+                selected = first + slot;
+                launch_error = 0;
+            }
+        } else if (game_count > 0 && x >= 48 && x <= 912 &&
+                   y >= 104 && y <= 276) {
+            launch_selected_title();
+        } else if (x >= 760 && y <= 82) {
+            quick_open = 1;
+        }
+    }
+
+    touch_was_down = is_down;
 }
 
 static void update_input(void) {
