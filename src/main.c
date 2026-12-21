@@ -253,12 +253,8 @@ static void update_input(void) {
     if (pressed & SCE_CTRL_LEFT) {
         if (selected > 0) selected--;
     }
-    if ((pressed & SCE_CTRL_CROSS) && game_count > 0) {
-        char uri[64];
-        snprintf(uri, sizeof(uri), "psgm:play?titleid=%s",
-                 games[selected].subtitle);
-        launch_error = sceAppMgrLaunchAppByUri(0x20000, uri);
-    }
+    if ((pressed & SCE_CTRL_CROSS) && game_count > 0)
+        launch_selected_title();
 }
 
 int main(void) {
@@ -273,6 +269,7 @@ int main(void) {
     }
 
     sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG);
+    sceTouchSetSamplingState(SCE_TOUCH_PORT_FRONT, SCE_TOUCH_SAMPLING_STATE_START);
     if (vita2d_init() < 0) {
         sceKernelExitProcess(1);
         return 1;
@@ -290,6 +287,7 @@ int main(void) {
 
     while (1) {
         update_input();
+        update_touch();
         vita2d_start_drawing();
         draw_background();
         draw_status();
