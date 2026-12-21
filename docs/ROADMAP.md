@@ -4,6 +4,7 @@
 - [x] VitaSDK project skeleton
 - [x] 960×544 dashboard layout
 - [x] D-pad navigation
+- [x] Front touchscreen tap selection and featured-title launch request
 - [x] Clock and battery indicator
 - [x] Quick panel visual prototype
 - [ ] Build on a VitaSDK-equipped host
@@ -17,6 +18,7 @@
 - [x] Add title-ID launch request through documented AppMgr URI interface
 - [x] Display launch errors returned by AppMgr
 - [ ] Validate title launching and suspend/resume on PCH-1000 / 3.65 Enso
+- [ ] Validate touchscreen mapping on PCH-1000 / 3.65 Enso
 - [ ] Add manual/automatic library refresh
 - [ ] Read landscape LiveArea artwork
 - [ ] Add a bounded artwork cache
