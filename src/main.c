@@ -65,7 +65,7 @@ static void draw_background(void) {
 }
 
 static void draw_status(void) {
-    SceRtcDateTime dt = {0};
+    SceDateTime dt = {0};
     sceRtcGetCurrentClockLocalTime(&dt);
     char clock_text[32];
     snprintf(clock_text, sizeof(clock_text), "%02d:%02d", dt.hour, dt.minute);
