@@ -12,10 +12,11 @@ A PS5-inspired dashboard prototype for the PS Vita OLED (PCH-1000), firmware 3.6
 - Read-only scan of `ux0:app/` and bounds-checked extraction of `TITLE` from `sce_sys/param.sfo`.
 - Title ID fallback when metadata is missing or malformed.
 - Loads installed `icon0.png` from `ux0:appmeta/<TITLE_ID>/` or the app's `sce_sys/` directory when available.
-- D-pad navigation, live clock, battery percentage and visual quick panel.
+- D-pad navigation plus front touchscreen selection and featured-title launch.
+- Live clock, battery percentage and visual quick panel.
 - Title launch requests through the documented AppMgr URI interface, with visible error reporting.
 
-The title scanner and launcher have not yet been compiled or tested on hardware. Landscape LiveArea artwork, library refresh, touch navigation and shell integration are not implemented yet.
+The title scanner and launcher have not yet been compiled or tested on hardware. Landscape LiveArea artwork, library refresh and shell integration are not implemented yet. Touch input is implemented but awaits device validation.
 
 ## Build prerequisites
 
