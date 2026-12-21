@@ -9,7 +9,7 @@ include("$ENV{VITASDK}/share/vita.cmake" REQUIRED)
 
 set(VITA_APP_NAME "VitaShell OS")
 set(VITA_TITLEID "VSHL00001")
-set(VITA_VERSION "0.1")
+set(VITA_VERSION "01.00")
 
 add_executable(vitashell_os src/main.c src/content/library.c)
 target_compile_options(vitashell_os PRIVATE -Wall -Wextra -O2)
