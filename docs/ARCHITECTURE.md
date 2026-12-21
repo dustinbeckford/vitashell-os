@@ -3,8 +3,12 @@
 ## Current prototype
 
 `src/main.c` is a standalone Vita homebrew application using Vita2D. It
-renders the dashboard, reads controller / RTC / battery state, draws available
-installed-title icons, and issues launch requests for the selected title.
+renders the dashboard, reads controller / front-touch / RTC / battery state,
+draws available installed-title icons, and issues launch requests for the
+selected title. Front touch uses the Vita user touch API in polling mode and
+converts the 1920×1088 touch coordinate space to the 960×544 display. A tap on
+a visible game card selects it; a tap on the featured panel requests launch.
+Touch sampling is enabled only for the front panel.
 
 `src/content/library.c` performs a bounded, read-only scan of `ux0:app/`.
 It accepts directory names that match the expected Title ID character pattern,
@@ -26,7 +30,7 @@ and return behavior remain unverified on the target PCH-1000 / firmware 3.65.
 
 - Landscape LiveArea background art and texture cache.
 - Library refresh and metadata change detection.
-- Touch navigation and richer input abstraction.
+- Richer input abstraction and touch gesture support.
 - PS button, system notifications, quick-menu integration and shell lifecycle.
 - taiHEN shell plugin or any replacement of SceShell.
 
