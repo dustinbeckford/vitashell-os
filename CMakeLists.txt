@@ -21,7 +21,7 @@ target_link_libraries(vitashell_os
     SceTouch_stub
     ScePower_stub
     SceRtc_stub
-    SceKernel_stub
+    SceLibKernel_stub
     SceIofilemgr_stub
     SceAppMgr_stub
 )
