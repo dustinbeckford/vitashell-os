@@ -14,8 +14,19 @@ set(VITA_VERSION "01.00")
 add_executable(vitashell_os src/main.c src/content/library.c)
 target_compile_options(vitashell_os PRIVATE -Wall -Wextra -O2)
 
+# vita2d is a static library: its transitive dependencies must be linked
+# explicitly by VitaSDK applications, after vita2d (GNU ld link order).
 target_link_libraries(vitashell_os
     vita2d
+    png
+    z
+    m
+    c
+    SceGxm_stub
+    ScePgf_stub
+    ScePvf_stub
+    SceCommonDialog_stub
+    SceSysmodule_stub
     SceDisplay_stub
     SceCtrl_stub
     SceTouch_stub
