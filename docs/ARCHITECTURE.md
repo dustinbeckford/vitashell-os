@@ -10,6 +10,12 @@ converts the 1920×1088 touch coordinate space to the 960×544 display. A tap on
 a visible game card selects it; a tap on the featured panel requests launch.
 Touch sampling is enabled only for the front panel.
 
+The dashboard has been installed and launched on a PS Vita OLED PCH-1000
+running firmware 3.65 Enso. Dashboard rendering, installed-title display,
+D-pad navigation and front touchscreen selection have been confirmed on the
+physical device. Selected-title launch behavior, return flow, suspend/resume
+and extended stability remain separate validation tasks.
+
 `src/content/library.c` performs a bounded, read-only scan of `ux0:app/`.
 It accepts directory names that match the expected Title ID character pattern,
 reads only each candidate's `sce_sys/param.sfo`, and extracts the `TITLE`
@@ -21,10 +27,10 @@ Icon lookup checks `ux0:appmeta/<TITLE_ID>/icon0.png` first, then
 to the dashboard's generated color tile. Icon loading uses Vita2D PNG
 textures; artwork is treated as optional and untrusted.
 
-Launching uses the documented `sceAppMgrLaunchAppByUri` interface with a
-`psgm:play?titleid=<TITLE_ID>` URI and the documented direct-launch flag.
-The call is integrated, but launch success, app switching, suspend/resume,
-and return behavior remain unverified on the target PCH-1000 / firmware 3.65.
+Launching uses the `sceAppMgrLaunchAppByUri` interface with a
+`psgm:play?titleid=<TITLE_ID>` URI and the direct-launch flag. The call is
+integrated, but successful game launch, app switching, suspend/resume,
+and return behavior remain unverified on the target device.
 
 ## Not yet implemented
 
