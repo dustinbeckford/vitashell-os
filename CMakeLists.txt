@@ -18,6 +18,7 @@ target_link_libraries(vitashell_os
     vita2d
     SceDisplay_stub
     SceCtrl_stub
+    SceTouch_stub
     ScePower_stub
     SceRtc_stub
     SceKernel_stub
