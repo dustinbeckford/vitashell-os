@@ -7,8 +7,9 @@
 - [x] Front touchscreen tap selection and featured-title launch request
 - [x] Clock and battery indicator
 - [x] Quick panel visual prototype
-- [ ] Build on a VitaSDK-equipped host
-- [ ] Test on PCH-1000 / 3.65 Enso
+- [x] Build VPK through GitHub Actions
+- [x] Install and launch on PS Vita OLED PCH-1000 / firmware 3.65 Enso
+- [x] Confirm dashboard rendering, installed-title display, D-pad navigation and touchscreen selection on-device
 
 ## Stage 1: real content
 - [x] Read-only scan of `ux0:app/` for installed title folders
@@ -17,8 +18,10 @@
 - [x] Resolve and display installed `icon0.png` artwork when available
 - [x] Add title-ID launch request through documented AppMgr URI interface
 - [x] Display launch errors returned by AppMgr
-- [ ] Validate title launching and suspend/resume on PCH-1000 / 3.65 Enso
-- [ ] Validate touchscreen mapping on PCH-1000 / 3.65 Enso
+- [ ] Validate launching a selected title and returning to the dashboard on PCH-1000 / 3.65 Enso
+- [ ] Validate quick-panel behavior under extended use
+- [ ] Validate suspend/resume and longer-session stability
+- [ ] Test large libraries, missing metadata and unusual title entries
 - [ ] Add manual/automatic library refresh
 - [ ] Read landscape LiveArea artwork
 - [ ] Add a bounded artwork cache
