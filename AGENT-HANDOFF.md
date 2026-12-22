@@ -47,6 +47,33 @@ CI also runs `tests/test_catalog.c` (host parser tests) and `tests/check_vpk.py`
 - A failed refresh shows the failing step, SDK code and SSL detail on the Store page.
 - Stock 3.65 lacks TLS 1.2. HTTPS refresh is expected to need iTLS-Enso or an equivalent. Certificate checks stay on.
 
+## Deferred physical Vita remote-debugging task: Friends and Trophies
+
+The user has agreed to arrange remote access to their PS Vita later. Do not block source-side research or implementation on this access, and do not assume remote access is currently available.
+
+Target console:
+- PS Vita PCH-1000 OLED
+- Firmware 3.65 Enso
+
+When the user is ready, establish a user-approved remote diagnostic workflow (prefer FTP over the user's local network, or USB/log-file transfer). Do not request or store PSN passwords, account tokens, or other credentials. Do not expose the console to the public internet or add persistent remote-access services.
+
+Use a small diagnostic homebrew build to report actual availability and return codes for:
+- PSN account/session identity APIs available to ordinary homebrew.
+- Native Friends APIs: friend-list count/entries and online-status/context state.
+- Native Trophy APIs: local trophy context/handle initialization, game/set metadata, trophy metadata and earned/unlocked state.
+- Network and NP service initialization state.
+
+Collect logs and exact firmware/API return codes from the console. Use those results to finish the real-data Friends and Account/Trophy pages. Distinguish locally available trophy data from PSN-dependent profile/presence data. If a service is unavailable to ordinary homebrew on 3.65 Enso, show a truthful unavailable/error state rather than simulated data.
+
+Before remote testing, independently verify VitaSDK headers, NIDs, function signatures, structures and link stubs against authoritative VitaSDK/firmware documentation. Do not guess ABI definitions. Keep the implementation behind a small service abstraction so host-side builds/tests remain possible. No SceShell patching, system-partition writes, credential collection or fabricated friend/trophy values.
+
+Acceptance criteria:
+1. Friends and Account pages contain no placeholder marketing copy or invented values.
+2. Every displayed friend, presence indicator, trophy count and unlock state comes from a verified Vita API result.
+3. Loading, no-friends, no-trophy-set, signed-out, service-unavailable and API-error states are distinguishable.
+4. Diagnostic logs and build results are recorded in this handoff.
+5. Physical validation is reported separately from CI compilation and VPK inspection.
+
 ## Immediate next actions
 
 1. Confirm the current PR head and check for a workflow run after `85e842f`. If no run appears, inspect GitHub Actions events/permissions and use an authorized manual dispatch if available. Do not invent a run result.
