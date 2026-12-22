@@ -5,6 +5,8 @@
 #include <psp2/power.h>
 #include <psp2/rtc.h>
 #include <psp2/touch.h>
+#include <psp2/io/fcntl.h>
+#include <psp2/io/stat.h>
 #include <psp2/kernel/processmgr.h>
 #include <vita2d.h>
 #include "content/library.h"
@@ -39,6 +41,27 @@ static const ThemePreset theme_presets[] = {
 #define THEME_COUNT ((int)(sizeof(theme_presets) / sizeof(theme_presets[0])))
 static int active_theme;
 static int theme_selected;
+
+static void load_theme_preference(void) {
+    SceUID fd = sceIoOpen("ux0:data/vitashell-os/theme.cfg", SCE_O_RDONLY, 0);
+    if (fd < 0) return;
+    int value = -1;
+    int bytes = (int)sceIoRead(fd, &value, sizeof(value));
+    sceIoClose(fd);
+    if (bytes == (int)sizeof(value) && value >= 0 && value < THEME_COUNT) {
+        active_theme = value;
+        theme_selected = value;
+    }
+}
+
+static void save_theme_preference(void) {
+    sceIoMkdir("ux0:data/vitashell-os", 0777);
+    SceUID fd = sceIoOpen("ux0:data/vitashell-os/theme.cfg",
+                          SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0777);
+    if (fd < 0) return;
+    sceIoWrite(fd, &active_theme, sizeof(active_theme));
+    sceIoClose(fd);
+}
 
 typedef struct {
     const char *title;
@@ -604,6 +627,7 @@ static void update_touch(void) {
             if (slot >= 0 && slot < THEME_COUNT) {
                 theme_selected = slot;
                 active_theme = slot;
+                save_theme_preference();
             }
         } else if (active_category == 1 && homebrew_count > 0 &&
                    y >= 216 && y < 444) {
@@ -705,8 +729,10 @@ static void update_input(void) {
             theme_selected++;
         if ((pressed & SCE_CTRL_UP) && theme_selected > 0)
             theme_selected--;
-        if (pressed & SCE_CTRL_CROSS)
+        if (pressed & SCE_CTRL_CROSS) {
             active_theme = theme_selected;
+            save_theme_preference();
+        }
         return;
     }
     if (active_category != 0) return;
@@ -724,6 +750,7 @@ static void update_input(void) {
 }
 
 int main(void) {
+    load_theme_preference();
     memset(installed_titles, 0, sizeof(installed_titles));
     memset(games, 0, sizeof(games));
     game_count = vshl_library_scan(installed_titles, TITLE_CAPACITY);
