@@ -34,7 +34,7 @@ typedef struct {
 } ThemePreset;
 
 static const ThemePreset theme_presets[] = {
-    { "MIDNIGHT BLUE", "Original PlayStation-inspired blue.", 0xFF140905, 0xFF271209, 0xFF3A1D0D, 0xFFFF8F41, 0xFF75431F, 0xFF4B2B18 },
+    { "MIDNIGHT BLUE", "PlayStation blue with electric-blue highlights.", 0xFF08050A, 0xFF120B08, 0xFF20150E, 0xFFFFD05A, 0xFF80552B, 0xFF332014 },
     { "OLED CYAN", "Deep black with crisp cyan accents.", 0xFF080B08, 0xFF101A0D, 0xFF182D12, 0xFFFFD65A, 0xFF806B2D, 0xFF263C20 },
     { "NEON VIOLET", "Dark graphite with electric violet accents.", 0xFF10070C, 0xFF1C0D19, 0xFF32162A, 0xFFFF79D8, 0xFF783B6B, 0xFF47233F }
 };
@@ -141,18 +141,19 @@ static vita2d_texture *find_title_icon(const char *title_id) {
 static void draw_background(void) {
     vita2d_clear_screen();
     vita2d_draw_rectangle(0, 0, SCREEN_W, SCREEN_H, theme_presets[active_theme].background);
-    vita2d_draw_rectangle(0, 0, SCREEN_W, 352, theme_presets[active_theme].upper);
+    vita2d_draw_rectangle(0, 0, SCREEN_W, 344, theme_presets[active_theme].upper);
 
-    /* Restrained blue light bands give the hero area depth without assets. */
-    for (int i = 0; i < 10; ++i) {
-        int x = 520 + i * 48;
-        vita2d_draw_rectangle(x, 95, 1, 245, rgba(44, 103, 201, 13));
+    /* Low-contrast light architecture keeps the OLED background cinematic. */
+    for (int i = 0; i < 16; ++i) {
+        int x = 360 + i * 38;
+        vita2d_draw_rectangle(x, 108, 1, 230, rgba(42, 112, 224, 15));
     }
-    for (int i = 0; i < 6; ++i) {
-        int y = 130 + i * 34;
-        vita2d_draw_rectangle(520, y, 420, 1, rgba(70, 126, 220, 13));
+    for (int i = 0; i < 7; ++i) {
+        int y = 126 + i * 30;
+        vita2d_draw_rectangle(380, y, 540, 1, rgba(64, 132, 238, 13));
     }
-    vita2d_draw_rectangle(0, 350, SCREEN_W, 2, rgba(54, 105, 190, 75));
+    vita2d_draw_rectangle(0, 344, SCREEN_W, 2, rgba(45, 112, 221, 80));
+    vita2d_draw_rectangle(0, 345, SCREEN_W, 1, rgba(100, 155, 235, 18));
 }
 
 static void draw_header(void) {
@@ -210,28 +211,30 @@ static void update_featured_art(void) {
 
 static void draw_hero(void) {
     /* Cinematic, full-width featured tile with a readable dark text field. */
-    vita2d_draw_rectangle(40, 119, 880, 218, theme_presets[active_theme].panel);
-    if (featured_art) {
+    vita2d_draw_rectangle(40, 116, 880, 212, theme_presets[active_theme].panel);
+    if (featured_art && display_show_art) {
         float tw = (float)vita2d_texture_get_width(featured_art);
         float th = (float)vita2d_texture_get_height(featured_art);
         float sx = 880.0f / tw;
-        float sy = 218.0f / th;
-        float scale = sx < sy ? sx : sy;
+        float sy = 212.0f / th;
+        float scale = sx > sy ? sx : sy;
         float draw_w = tw * scale;
         float draw_h = th * scale;
         float draw_x = 40.0f + (880.0f - draw_w) * 0.5f + featured_slide_offset;
-        float draw_y = 119.0f + (218.0f - draw_h) * 0.5f;
+        float draw_y = 116.0f + (212.0f - draw_h) * 0.5f;
         vita2d_draw_texture_scale(featured_art, draw_x, draw_y, scale, scale);
-        vita2d_draw_rectangle(40, 119, 880, 218, rgba(3, 8, 19, 172));
+        /* Darken the left text zone while retaining the title artwork on the right. */
+        vita2d_draw_rectangle(40, 116, 590, 212, rgba(3, 8, 19, 190));
+        vita2d_draw_rectangle(630, 116, 290, 212, rgba(3, 8, 19, 38));
     } else {
-        vita2d_draw_rectangle(40, 119, 880, 218, theme_presets[active_theme].card);
-        for (int i = 0; i < 12; ++i) {
-            int x = 510 + i * 34;
-            vita2d_draw_rectangle(x, 119, 2, 218, rgba(64, 139, 255, 18));
+        vita2d_draw_rectangle(40, 116, 880, 212, theme_presets[active_theme].card);
+        for (int i = 0; i < 16; ++i) {
+            int x = 420 + i * 31;
+            vita2d_draw_rectangle(x, 116, 2, 212, rgba(64, 139, 255, 18));
         }
-        vita2d_draw_rectangle(620, 119, 300, 218, rgba(25, 66, 132, 100));
+        vita2d_draw_rectangle(650, 116, 270, 212, rgba(25, 66, 132, 100));
     }
-    vita2d_draw_rectangle(40, 119, 4, 218, theme_presets[active_theme].accent);
+    vita2d_draw_rectangle(40, 116, 4, 212, theme_presets[active_theme].accent);
     if (game_count <= 0) {
         draw_text(72, 158, 0.55f, theme_presets[active_theme].accent, "YOUR LIBRARY");
         draw_text(72, 211, 1.22f, rgba(246, 249, 255, 255), "WELCOME HOME");
@@ -243,19 +246,19 @@ static void draw_hero(void) {
     }
 
     const GameCard *g = &games[selected];
-    draw_text(72, 157, 0.55f, theme_presets[active_theme].accent, "FEATURED GAME");
-    draw_text(72, 211, 1.28f, rgba(250, 252, 255, 255), g->title);
-    draw_text(73, 241, 0.53f, rgba(211, 224, 248, 255), g->title_id);
-    vita2d_draw_rectangle(72, 265, 94, 2, theme_presets[active_theme].accent);
+    draw_text(72, 151, 0.55f, theme_presets[active_theme].accent, "NOW PLAYING");
+    draw_text(72, 207, 1.28f, rgba(250, 252, 255, 255), g->title);
+    draw_text(73, 237, 0.53f, rgba(211, 224, 248, 255), g->title_id);
+    vita2d_draw_rectangle(72, 258, 112, 3, theme_presets[active_theme].accent);
     draw_text(72, 294, 0.49f, rgba(225, 233, 249, 255),
-              "CROSS  PLAY NOW     TRIANGLE  QUICK MENU");
+              "X  PLAY     TRIANGLE  CONTROL CENTER");
     if (g->icon) {
-        vita2d_draw_texture_scale(g->icon, 824, 133, 1.12f, 1.12f);
+        draw_icon_contained(g->icon, 786.0f, 142.0f, 104.0f, 104.0f);
     }
 }
 
 static void draw_library(void) {
-    draw_text(48, 370, 0.56f, rgba(222, 231, 248, 255), "YOUR GAMES");
+    draw_text(48, 362, 0.56f, rgba(222, 231, 248, 255), "YOUR GAMES");
     if (game_count <= 0) {
         draw_text(48, 421, 0.52f, rgba(133, 157, 198, 255),
                   "NO TITLES FOUND IN ux0:app/");
@@ -267,8 +270,8 @@ static void draw_library(void) {
     if (visible > CARD_COUNT) visible = CARD_COUNT;
 
     /* Keep the carousel within the screen while giving focus to the active tile. */
-    int total_width = visible * 128 + (visible - 1) * CARD_GAP;
-    if (selected >= first && selected < first + visible) total_width += 20;
+    int total_width = visible * 132 + (visible - 1) * 10;
+    if (selected >= first && selected < first + visible) total_width += 16;
     int x = (SCREEN_W - total_width) / 2;
     for (int slot = 0; slot < visible; ++slot) {
         int index = first + slot;
@@ -290,25 +293,25 @@ static void draw_library(void) {
         if (games[index].icon) {
             draw_icon_contained(games[index].icon,
                 (float)(x + 4), (float)(y + 4),
-                (float)(width - 8), (float)(active ? 68 : 58));
+                (float)(width - 8), (float)(active ? 82 : 72));
         } else {
             vita2d_draw_rectangle(x + 2, y + 2, width - 4,
                                   active ? 68 : 58,
                                   theme_presets[active_theme].card);
         }
-        vita2d_draw_rectangle(x + 2, y + (active ? 70 : 60),
+        vita2d_draw_rectangle(x + 2, y + (active ? 84 : 74),
                               width - 4, 1, rgba(255, 255, 255, 28));
-        draw_text(x + 7, y + (active ? 94 : 82),
+        draw_text(x + 7, y + (active ? 108 : 98),
                   active ? 0.42f : 0.37f,
                   rgba(242, 246, 255, 255), games[index].title);
-        draw_text(x + 7, y + (active ? 110 : 97), 0.32f,
+        draw_text(x + 7, y + (active ? 122 : 112), 0.32f,
                   active ? theme_presets[active_theme].accent
                          : rgba(120, 151, 202, 255), "INSTALLED");
         x += width + CARD_GAP;
     }
     char count_text[24];
     snprintf(count_text, sizeof(count_text), "%d / %d", selected + 1, game_count);
-    draw_text(856, 370, 0.42f, rgba(112, 145, 198, 255), count_text);
+    draw_text(856, 362, 0.42f, rgba(112, 145, 198, 255), count_text);
 }
 
 static void draw_bottom_widgets(void) {
