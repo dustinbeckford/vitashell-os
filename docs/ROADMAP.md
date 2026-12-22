@@ -17,7 +17,7 @@
 - [x] Add Store page scaffold and surface the existing allowlisted homebrew collection.
 - [x] Add Friends page empty state without inventing online presence.
 - [x] Add Account/Trophies page empty state without inventing trophy data.
-- [ ] Connect Store catalog and safe install/update workflow to a verified homebrew store.
+- [x] Connect Store tab to the separate PSVitaAlive app (`PSVAS1178`) through AppMgr.\n- [ ] Validate PSVitaAlive installation detection and launch/return behavior on PCH-1000 / 3.65 Enso.
 - [ ] Integrate a verified trophy data source and per-game trophy views.
 - [ ] Implement friends identity, presence and messaging through a compatible service.
 - [ ] Add a polished animated launch handoff and validate return-to-dashboard on hardware.
