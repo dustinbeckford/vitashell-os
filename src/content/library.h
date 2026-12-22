@@ -8,7 +8,8 @@
 typedef struct {
     char title_id[VSHL_TITLE_ID_LEN];
     char title[VSHL_TITLE_NAME_LEN];
-    char icon_path[128];
+    char icon_path[192];
+    char hero_path[192];
 } VshlTitle;
 
 /* Read-only scan of ux0:app. Returns the number of accepted titles. */
