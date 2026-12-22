@@ -87,17 +87,17 @@ The published `catalog.json` is generated from canonical records. Never scrape o
 
 ## Parser implementation status
 
-A first C parser now exists at `src/store/catalog.c` with its public data structures in `src/store/catalog.h`, and is included in the application target. It recognizes the compact V2 Homebrew fields needed for a first list/detail view and only selects a VPK URL from a link explicitly typed `Download` and named `VPK`.
+A C parser exists at `src/store/catalog.c` with public data structures in `src/store/catalog.h`. It recognizes compact V2 Homebrew fields and only selects a VPK URL from a link explicitly typed `Download` and named `VPK`. It scans the top-level array and parses one object at a time, avoiding a whole-feed token table.
 
 This is parser groundwork, not a complete Store. It currently:
 - accepts a bounded input buffer up to 4 MiB;
-- uses a fixed 32,768-token arena (512 KiB) outside the thread stack;
-- stores at most 64 records;
+- uses a fixed 32,768-token arena per record, stored in static memory;
+- stores at most 64 records for the initial UI view;
 - skips malformed records, oversized display strings, escaped display strings and duplicate IDs;
-- does not decode JSON escapes or fetch network data;
-- does not establish download permission or install binaries.
+- validates JSON number grammar and top-level array framing;
+- does not decode JSON escapes or establish download permission.
 
-The fixed token arena may reject a full upstream catalog if it contains more than 32,768 JSON tokens. Before wiring the live endpoint, benchmark the current feed and replace the whole-document token table with a streaming/record-at-a-time parser if needed. The 4 MiB byte cap and token cap must be checked against the live catalog before claiming compatibility.
+The live Homebrew feed measured 3,019,889 bytes during implementation. The former whole-document approach exceeded its 32,768-token capacity; the parser has since been changed to stream records individually.
 
 
 ## Unified-interface implementation update
