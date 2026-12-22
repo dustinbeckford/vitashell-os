@@ -840,7 +840,7 @@ static void update_touch(void) {
                 }
                 nav_x += widths[i] + 18;
             }
-        } else if (active_category == 2) {
+        } else if (active_category == 3) {
             if (y >= 154 && y <= 192) {
                 if (x >= 72 && x < 208) media_kind = 0;
                 else if (x >= 230 && x < 366) media_kind = 1;
@@ -932,7 +932,7 @@ static void update_input(void) {
 
     if (pressed & SCE_CTRL_RTRIGGER) change_category(1);
     if (pressed & SCE_CTRL_LTRIGGER) change_category(-1);
-    if (active_category == 2) {
+    if (active_category == 3) {
         if (pressed & SCE_CTRL_LEFT) {
             media_kind = (media_kind + 2) % 3;
             refresh_media_list();
@@ -1035,11 +1035,13 @@ int main(void) {
             draw_hero();
             draw_library();
         } else if (active_category == 1) {
-            draw_homebrew_page();
+            draw_store_page();
         } else if (active_category == 2) {
+            draw_friends_page();
+        } else if (active_category == 3) {
             draw_media_page();
         } else if (active_category == 4) {
-            draw_theme_page();
+            draw_account_page();
         } else {
             draw_category_page();
         }
