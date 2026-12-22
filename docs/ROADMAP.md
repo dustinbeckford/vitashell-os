@@ -23,8 +23,9 @@
 - [ ] Validate suspend/resume and longer-session stability
 - [ ] Test large libraries, missing metadata and unusual title entries
 - [x] Add six-section dashboard navigation and category preview routing
-- [ ] Implement Homebrew, Media, Plugins, Themes and System section content
-- [ ] Add manual/automatic library refresh
+- [x] Implement Homebrew collection from a user-maintained title-ID allowlist, with D-pad selection and launch requests
+- [ ] Implement Media, Plugins, Themes and System section content
+- [ ] Add manual/automatic library refresh (including Homebrew allowlist reload)
 - [ ] Read landscape LiveArea artwork
 - [ ] Add a bounded artwork cache
 
