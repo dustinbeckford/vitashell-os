@@ -33,6 +33,14 @@
 - [ ] Validate artwork rendering and memory behavior on PCH-1000 with varied title assets
 - [ ] Add a broader bounded artwork cache for library thumbnails
 
+## Stage 1A: hardware validation still required
+- [ ] On PCH-1000 / 3.65 Enso, launch a known-safe installed title from Games.
+- [ ] Confirm the dashboard process is suspended/closed as expected and the title reaches its normal LiveArea/game flow.
+- [ ] Exit the title using the normal PS button / LiveArea path and confirm the dashboard returns or can be relaunched without a crash.
+- [ ] Repeat with an allowlisted homebrew title.
+- [ ] Record title IDs, AppMgr return code, observed transitions and any crash/reboot behavior.
+- [ ] Do not mark launch/return validated from a successful build alone.
+
 ## Stage 2: system integration research
 - [ ] Build an opt-in no-op taiHEN plugin for lifecycle observation only
 - [ ] Map SceShell page lifecycle without arbitrary pointer dereferences
