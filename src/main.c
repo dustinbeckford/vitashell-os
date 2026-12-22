@@ -518,7 +518,7 @@ static void draw_theme_page(void) {
     draw_text(72, 450, 0.43f, rgba(132, 169, 229, 255),
               "UP / DOWN PREVIEW   CROSS APPLY");
     draw_text(72, 481, 0.39f, rgba(132, 169, 229, 255),
-              "THEME CHANGES ARE SESSION-ONLY IN THIS BUILD");
+              "THEME PREFERENCE IS SAVED TO ux0:data/vitashell-os/");
 }
 
 static void draw_settings_page(void) {
