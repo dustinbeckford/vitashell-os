@@ -761,8 +761,14 @@ static void draw_store_page(void) {
                 draw_text(760, y, 0.32f, rgba(137, 164, 207, 255),
                           store_catalog.items[index].version);
             }
+            const char *sync_label = vshl_store_network_status() == 1
+                ? "SYNCING CATALOG"
+                : (vshl_store_network_status() == 2 ? "CATALOG UPDATED"
+                                                     : "OFFLINE CACHE");
             draw_text(72, 464, 0.35f, rgba(132, 169, 229, 255),
-                      "UP / DOWN SELECT     CROSS DETAILS");
+                      sync_label);
+            draw_text(690, 464, 0.35f, rgba(132, 169, 229, 255),
+                      "UP / DOWN  CROSS DETAILS");
         }
     } else {
         const char *message = store_section > 1
