@@ -217,28 +217,44 @@ static void draw_library(void) {
     int visible = game_count - first;
     if (visible > CARD_COUNT) visible = CARD_COUNT;
 
+    /* Keep the carousel within the screen while giving focus to the active tile. */
+    int total_width = visible * 128 + (visible - 1) * CARD_GAP;
+    if (selected >= first && selected < first + visible) total_width += 20;
+    int x = (SCREEN_W - total_width) / 2;
     for (int slot = 0; slot < visible; ++slot) {
         int index = first + slot;
-        int x = CARD_X + slot * (CARD_W + CARD_GAP);
         int active = index == selected;
+        int width = active ? 148 : 128;
+        int height = active ? 120 : 104;
+        int y = active ? 376 : 384;
         unsigned int edge = active
-            ? rgba(65, 143, 255, 255) : rgba(39, 58, 91, 255);
+            ? theme_presets[active_theme].accent : rgba(39, 58, 91, 255);
         unsigned int panel = active
             ? theme_presets[active_theme].card : theme_presets[active_theme].panel;
-        vita2d_draw_rectangle(x, CARD_Y, CARD_W, CARD_H, edge);
-        vita2d_draw_rectangle(x + 2, CARD_Y + 2, CARD_W - 4,
-                              CARD_H - 4, panel);
-        vita2d_draw_rectangle(x + 2, CARD_Y + 2, CARD_W - 4, 62,
+        if (active)
+            vita2d_draw_rectangle(x - 3, y - 3, width + 6, height + 6,
+                                  rgba(45, 112, 221, 80));
+        vita2d_draw_rectangle(x, y, width, height, edge);
+        vita2d_draw_rectangle(x + 2, y + 2, width - 4,
+                              height - 4, panel);
+        vita2d_draw_rectangle(x + 2, y + 2, width - 4, active ? 68 : 58,
                               games[index].color);
-        if (games[index].icon)
-            vita2d_draw_texture_scale(games[index].icon, x + 35, CARD_Y + 2,
-                                      0.48f, 0.48f);
-        vita2d_draw_rectangle(x + 2, CARD_Y + 64, CARD_W - 4, 1,
-                              rgba(255, 255, 255, 28));
-        draw_text(x + 7, CARD_Y + 86, 0.39f,
+        if (games[index].icon) {
+            float icon_scale = active ? 0.56f : 0.46f;
+            int icon_size = active ? 64 : 54;
+            vita2d_draw_texture_scale(games[index].icon,
+                x + (width - icon_size) / 2, y + 3,
+                icon_scale, icon_scale);
+        }
+        vita2d_draw_rectangle(x + 2, y + (active ? 70 : 60),
+                              width - 4, 1, rgba(255, 255, 255, 28));
+        draw_text(x + 7, y + (active ? 94 : 82),
+                  active ? 0.42f : 0.37f,
                   rgba(242, 246, 255, 255), games[index].title);
-        draw_text(x + 7, CARD_Y + 101, 0.34f,
-                  rgba(120, 151, 202, 255), "INSTALLED");
+        draw_text(x + 7, y + (active ? 110 : 97), 0.32f,
+                  active ? theme_presets[active_theme].accent
+                         : rgba(120, 151, 202, 255), "INSTALLED");
+        x += width + CARD_GAP;
     }
     char count_text[24];
     snprintf(count_text, sizeof(count_text), "%d / %d", selected + 1, game_count);
