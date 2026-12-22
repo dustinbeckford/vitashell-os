@@ -3,10 +3,10 @@
 /*
  * VitaShell OS Shell Observer, milestone M0.
  *
- * This module deliberately performs no SceShell hooks, memory inspection,
- * rendering, input interception, or lifecycle changes. It exists to validate
- * the independent taiHEN user-plugin build/load path before any integration
- * behavior is introduced.
+ * This is an inert module entry-point skeleton. It deliberately performs no
+ * SceShell hooks, memory inspection, rendering, input interception, or
+ * lifecycle changes. The target is compiled as a Vita SELF by VitaSDK; module
+ * metadata is supplied by the toolchain rather than unsupported macros.
  */
 
 int module_start(SceSize argc, const void *args) {
@@ -20,7 +20,3 @@ int module_stop(SceSize argc, const void *args) {
     (void)args;
     return SCE_KERNEL_STOP_SUCCESS;
 }
-
-SCE_MODULE_INFO("VSHL Shell Observer", 0, 1, 0);
-SCE_MODULE_START(module_start);
-SCE_MODULE_STOP(module_stop);
