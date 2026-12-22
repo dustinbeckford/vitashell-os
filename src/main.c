@@ -37,6 +37,7 @@ static const char *nav_items[] = {
     "GAMES", "HOMEBREW", "MEDIA", "PLUGINS", "THEMES", "SYSTEM"
 };
 static int selected;
+static int active_category;
 static int quick_open;
 static int launch_error;
 static unsigned int previous_buttons;
@@ -90,10 +91,10 @@ static void draw_header(void) {
     int x = 48;
     const int widths[] = {66, 112, 76, 90, 76, 76};
     for (int i = 0; i < 6; ++i) {
-        unsigned int color = i == 0
+        unsigned int color = i == active_category
             ? rgba(245, 248, 255, 255) : rgba(139, 158, 193, 255);
         draw_text(x, 91, 0.57f, color, nav_items[i]);
-        if (i == 0) {
+        if (i == active_category) {
             vita2d_draw_rectangle(x, 103, widths[i], 3,
                                   rgba(65, 143, 255, 255));
         }
@@ -227,6 +228,45 @@ static void draw_quick_panel(void) {
               "TRIANGLE / START CLOSE");
 }
 
+
+static void draw_category_page(void) {
+    static const char *headings[] = {
+        "YOUR GAME LIBRARY", "HOMEBREW COLLECTION", "MEDIA CENTER",
+        "PLUGIN MANAGER", "THEME STUDIO", "SYSTEM SETTINGS"
+    };
+    static const char *descriptions[] = {
+        "Installed games and applications from ux0:app/",
+        "Discover and organize your installed homebrew tools.",
+        "A home for music, video and image applications.",
+        "Review installed plugins and their configuration.",
+        "Personalize the dashboard with colors and backgrounds.",
+        "View device information and manage system options."
+    };
+
+    vita2d_draw_rectangle(40, 119, 880, 348, rgba(13, 29, 58, 255));
+    vita2d_draw_rectangle(40, 119, 4, 348, rgba(61, 137, 255, 255));
+    draw_text(72, 164, 0.55f, rgba(100, 164, 255, 255), "VITASHELL OS  /  PLAYSTATION EDITION");
+    draw_text(72, 222, 1.18f, rgba(250, 252, 255, 255),
+              headings[active_category]);
+    draw_text(72, 258, 0.58f, rgba(169, 193, 232, 255),
+              descriptions[active_category]);
+    vita2d_draw_rectangle(72, 286, 816, 1, rgba(72, 104, 157, 100));
+    draw_text(72, 326, 0.52f, rgba(111, 158, 241, 255),
+              active_category == 0 ? "LIBRARY VIEW" : "SECTION PREVIEW");
+    draw_text(72, 366, 0.66f, rgba(240, 245, 255, 255),
+              active_category == 0 ? "READY" : "COMING IN A FUTURE BUILD");
+    draw_text(72, 411, 0.48f, rgba(132, 169, 229, 255),
+              "L / R  OR  LEFT / RIGHT SHOULDER  TO CHANGE SECTIONS");
+    draw_text(72, 445, 0.45f, rgba(132, 169, 229, 255),
+              "CROSS  SELECT     TRIANGLE  CONTROL CENTER");
+}
+
+static void change_category(int direction) {
+    active_category += direction;
+    if (active_category < 0) active_category = 5;
+    if (active_category > 5) active_category = 0;
+}
+
 static int clamp_int(int value, int low, int high) {
     if (value < low) return low;
     if (value > high) return high;
@@ -252,7 +292,17 @@ static void update_touch(void) {
 
         if (quick_open) {
             if (x < 592 || y > 482) quick_open = 0;
-        } else if (game_count > 0 && y >= CARD_Y && y < CARD_Y + CARD_H) {
+        } else if (y >= 70 && y <= 108 && x >= 48 && x <= 850) {
+            static const int widths[] = {66, 112, 76, 90, 76, 76};
+            int nav_x = 48;
+            for (int i = 0; i < 6; ++i) {
+                if (x >= nav_x && x < nav_x + widths[i]) {
+                    active_category = i;
+                    break;
+                }
+                nav_x += widths[i] + 25;
+            }
+        } else if (active_category == 0 && game_count > 0 && y >= CARD_Y && y < CARD_Y + CARD_H) {
             int first = selected >= CARD_COUNT ? selected - CARD_COUNT + 1 : 0;
             int slot = (x - CARD_X) / (CARD_W + CARD_GAP);
             int local_x = (x - CARD_X) % (CARD_W + CARD_GAP);
@@ -263,7 +313,7 @@ static void update_touch(void) {
                 selected = first + slot;
                 launch_error = 0;
             }
-        } else if (game_count > 0 && x >= 40 && x <= 920 &&
+        } else if (active_category == 0 && game_count > 0 && x >= 40 && x <= 920 &&
                    y >= 119 && y <= 337) {
             launch_selected_title();
         } else if (x >= 760 && y <= 105) {
@@ -284,6 +334,10 @@ static void update_input(void) {
     if (pressed & SCE_CTRL_START) quick_open = !quick_open;
     if (pressed & SCE_CTRL_CIRCLE) quick_open = 0;
     if (quick_open) return;
+
+    if (pressed & SCE_CTRL_RTRIGGER) change_category(1);
+    if (pressed & SCE_CTRL_LTRIGGER) change_category(-1);
+    if (active_category != 0) return;
 
     if (pressed & SCE_CTRL_RIGHT) {
         if (selected < game_count - 1) selected++;
@@ -329,8 +383,12 @@ int main(void) {
         vita2d_start_drawing();
         draw_background();
         draw_header();
-        draw_hero();
-        draw_library();
+        if (active_category == 0) {
+            draw_hero();
+            draw_library();
+        } else {
+            draw_category_page();
+        }
         draw_bottom_widgets();
         draw_quick_panel();
         vita2d_end_drawing();
