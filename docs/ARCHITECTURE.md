@@ -39,10 +39,13 @@ app is homebrew based on its ID prefix or generic PARAM.SFO category. The file
 is opened read-only; it does not install, alter, or remove applications.
 
 
-Icon lookup checks `ux0:appmeta/<TITLE_ID>/icon0.png` first, then
-`ux0:app/<TITLE_ID>/sce_sys/icon0.png`. Missing or unreadable art falls back
-to the dashboard's generated color tile. Icon loading uses Vita2D PNG
-textures; artwork is treated as optional and untrusted.
+Icon lookup checks the installed app's `sce_sys/icon0.png`, then appmeta
+`icon0.png` and appmeta `sce_sys/icon0.png`. Featured-art lookup prefers
+LiveArea `bg0.png` from appmeta/app locations, then falls back to `pic0.png`.
+Only the selected title's landscape texture is held as the featured image;
+it is replaced when selection changes. Missing or unreadable art falls back
+to the dashboard's generated color tile. PNG textures are treated as optional
+and untrusted.
 
 Launching uses the `sceAppMgrLaunchAppByUri` interface with a
 `psgm:play?titleid=<TITLE_ID>` URI and the direct-launch flag. The call is
