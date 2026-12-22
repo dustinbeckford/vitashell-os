@@ -172,20 +172,27 @@ static void draw_header(void) {
     draw_text(816, 43, 0.66f, rgba(229, 237, 252, 255), clock_text);
     draw_text(884, 43, 0.58f, rgba(151, 181, 233, 255), battery_text);
 
-    /* Category navigation: understated labels, blue underline for active page. */
-    int x = 48;
+    /* Floating navigation rail with a luminous active-page capsule. */
+    vita2d_draw_rectangle(40, 69, 780, 47, rgba(5, 13, 29, 172));
+    vita2d_draw_rectangle(40, 69, 780, 1, rgba(139, 176, 236, 38));
+    vita2d_draw_rectangle(40, 115, 780, 1, rgba(139, 176, 236, 25));
+    int x = 52;
     const int widths[] = {66, 112, 76, 90, 76, 76};
     for (int i = 0; i < 6; ++i) {
-        unsigned int color = i == active_category
-            ? rgba(245, 248, 255, 255) : rgba(139, 158, 193, 255);
-        draw_text(x, 91, 0.57f, color, nav_items[i]);
         if (i == active_category) {
-            vita2d_draw_rectangle(x, 103, widths[i], 3,
+            vita2d_draw_rectangle(x - 8, 76, widths[i] + 16, 33,
+                                  rgba(42, 91, 160, 150));
+            vita2d_draw_rectangle(x - 8, 76, 2, 33,
+                                  theme_presets[active_theme].accent);
+            vita2d_draw_rectangle(x - 8, 107, widths[i] + 16, 2,
                                   theme_presets[active_theme].accent);
         }
-        x += widths[i] + 25;
+        unsigned int color = i == active_category
+            ? rgba(250, 252, 255, 255) : rgba(139, 158, 193, 255);
+        draw_text(x, 98, 0.55f, color, nav_items[i]);
+        x += widths[i] + 17;
     }
-    draw_text(784, 91, 0.43f, rgba(93, 126, 184, 255), "L / R CHANGE");
+    draw_text(742, 98, 0.34f, rgba(116, 151, 211, 255), "L / R");
     /* Compact eight-spoke settings cog, drawn without relying on font glyphs. */
     unsigned int cog = settings_open ? rgba(245, 248, 255, 255) : rgba(145, 174, 222, 255);
     vita2d_draw_rectangle(900, 72, 4, 24, cog);
@@ -316,6 +323,7 @@ static void draw_library(void) {
 static void draw_bottom_widgets(void) {
     const int y = 510;
     vita2d_draw_rectangle(40, y, 880, 1, rgba(52, 76, 116, 130));
+    vita2d_draw_rectangle(40, 511, 880, 33, rgba(5, 11, 23, 100));
     draw_text(48, 533, 0.40f, rgba(110, 142, 194, 255), "SYSTEM");
     draw_text(116, 533, 0.40f, rgba(176, 193, 222, 255), "READY");
     draw_text(294, 533, 0.40f, rgba(110, 142, 194, 255), "TROPHIES");
