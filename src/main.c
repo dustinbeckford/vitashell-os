@@ -7,6 +7,7 @@
 #include <psp2/touch.h>
 #include <psp2/io/fcntl.h>
 #include <psp2/io/stat.h>
+#include <psp2/io/dirent.h>
 #include <psp2/kernel/processmgr.h>
 #include <vita2d.h>
 #include "content/library.h"
@@ -588,6 +589,107 @@ static void draw_settings_detail(void) {
     }
     draw_text(72, 450, 0.43f, rgba(132, 169, 229, 255),
               "CIRCLE BACK TO SETTINGS");
+}
+
+#define VSHL_PLUGIN_MAX 24
+#define VSHL_PLUGIN_NAME_LEN 64
+static char plugin_names[VSHL_PLUGIN_MAX][VSHL_PLUGIN_NAME_LEN];
+static int plugin_count;
+static int plugin_selected;
+
+static int has_plugin_extension(const char *name) {
+    size_t n = strlen(name);
+    if (n < 6) return 0;
+    const char *ext = name + n - 6;
+    return strcmp(ext, ".suprx") == 0 || strcmp(ext, ".skprx") == 0;
+}
+
+/* Read-only inventory of plugin packages in user-writable tai folders.
+ * This does not parse or modify config.txt and does not imply a plugin is loaded. */
+static void scan_plugin_files_in(const char *folder) {
+    if (plugin_count >= VSHL_PLUGIN_MAX) return;
+    SceUID dir = sceIoDopen(folder);
+    if (dir < 0) return;
+    SceIoDirent ent;
+    memset(&ent, 0, sizeof(ent));
+    while (plugin_count < VSHL_PLUGIN_MAX && sceIoDread(dir, &ent) > 0) {
+        if (SCE_S_ISDIR(ent.d_stat.st_mode) || !has_plugin_extension(ent.d_name))
+            continue;
+        strncpy(plugin_names[plugin_count], ent.d_name,
+                sizeof(plugin_names[plugin_count]) - 1);
+        plugin_names[plugin_count][sizeof(plugin_names[plugin_count]) - 1] = '\\0';
+        plugin_count++;
+    }
+    sceIoDclose(dir);
+}
+
+static void refresh_plugin_inventory(void) {
+    plugin_count = 0;
+    memset(plugin_names, 0, sizeof(plugin_names));
+    scan_plugin_files_in("ur0:tai/");
+    scan_plugin_files_in("ux0:tai/");
+    if (plugin_selected >= plugin_count)
+        plugin_selected = plugin_count > 0 ? plugin_count - 1 : 0;
+}
+
+static void draw_plugins_page(void) {
+    vita2d_draw_rectangle(40, 119, 880, 348, theme_presets[active_theme].panel);
+    vita2d_draw_rectangle(40, 119, 4, 348, theme_presets[active_theme].accent);
+    draw_text(72, 160, 0.55f, theme_presets[active_theme].accent,
+              "VITASHELL OS  /  PLUGIN INVENTORY");
+    draw_text(72, 204, 0.78f, rgba(250, 252, 255, 255),
+              "PLUGIN FILES FOUND");
+    draw_text(760, 204, 0.55f, theme_presets[active_theme].accent,
+              plugin_count == VSHL_PLUGIN_MAX ? "24+" : "");
+    if (plugin_count == 0) {
+        draw_text(72, 270, 0.55f, rgba(169, 193, 232, 255),
+                  "NO .SUPRX OR .SKPRX FILES FOUND");
+    } else {
+        int first = plugin_selected >= 8 ? plugin_selected - 7 : 0;
+        int visible = plugin_count - first;
+        if (visible > 8) visible = 8;
+        for (int slot = 0; slot < visible; ++slot) {
+            int index = first + slot;
+            int y = 238 + slot * 27;
+            int active = index == plugin_selected;
+            vita2d_draw_rectangle(72, y - 18, 816, 23,
+                active ? theme_presets[active_theme].card : rgba(18, 36, 64, 255));
+            draw_text(88, y, 0.39f,
+                active ? rgba(250, 252, 255, 255) : rgba(174, 194, 226, 255),
+                plugin_names[index]);
+        }
+    }
+    draw_text(72, 460, 0.38f, rgba(132, 169, 229, 255),
+              "READ-ONLY FILE INVENTORY  /  NOT A LOADED-PLUGIN STATUS");
+    draw_text(72, 483, 0.36f, rgba(132, 169, 229, 255),
+              "UP / DOWN SELECT   TRIANGLE REFRESH   NO CONFIG CHANGES");
+}
+
+static void draw_system_page(void) {
+    int battery = scePowerGetBatteryLifePercent();
+    if (battery < 0) battery = 0;
+    vita2d_draw_rectangle(40, 119, 880, 348, theme_presets[active_theme].panel);
+    vita2d_draw_rectangle(40, 119, 4, 348, theme_presets[active_theme].accent);
+    draw_text(72, 160, 0.55f, theme_presets[active_theme].accent,
+              "VITASHELL OS  /  SYSTEM OVERVIEW");
+    draw_text(72, 214, 0.92f, rgba(250, 252, 255, 255),
+              "DEVICE STATUS");
+    char value[96];
+    snprintf(value, sizeof(value), "BATTERY  %d%%", battery);
+    draw_text(72, 260, 0.52f, rgba(226, 236, 253, 255), value);
+    snprintf(value, sizeof(value), "INSTALLED TITLES  %d / %d",
+             game_count, TITLE_CAPACITY);
+    draw_text(72, 300, 0.52f, rgba(226, 236, 253, 255), value);
+    snprintf(value, sizeof(value), "HOMEBREW ALLOWLIST MATCHES  %d",
+             homebrew_count);
+    draw_text(72, 340, 0.52f, rgba(226, 236, 253, 255), value);
+    snprintf(value, sizeof(value), "PLUGIN FILES DISCOVERED  %d%s",
+             plugin_count, plugin_count == VSHL_PLUGIN_MAX ? " (LIMIT REACHED)" : "");
+    draw_text(72, 380, 0.52f, rgba(226, 236, 253, 255), value);
+    snprintf(value, sizeof(value), "ACTIVE THEME  %s", theme_presets[active_theme].name);
+    draw_text(72, 420, 0.52f, rgba(226, 236, 253, 255), value);
+    draw_text(72, 462, 0.38f, rgba(132, 169, 229, 255),
+              "INVENTORY ONLY  /  NO SYSTEM SETTINGS ARE MODIFIED");
 }
 
 static void draw_category_page(void) {
