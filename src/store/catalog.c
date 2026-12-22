@@ -7,7 +7,7 @@
 #define MAX_DEPTH 48
 
 typedef enum { JT_OBJECT, JT_ARRAY, JT_STRING, JT_PRIMITIVE } JsonType;
-typedef struct { size_t start, end; int parent, next; JsonType type; } JsonToken;
+typedef struct { uint32_t start, end, next; int32_t parent; uint8_t type; } JsonToken;
 typedef struct {
     const char *src;
     size_t length, pos;
