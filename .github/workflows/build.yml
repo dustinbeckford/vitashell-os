@@ -2,7 +2,7 @@ name: VitaSDK build
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/shell-integration-m0]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -19,7 +19,7 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake"
 
-      - name: Build VPK
+      - name: Build VPK and M0 plugin
         run: cmake --build build --parallel
 
       - name: Publish VPK artifact
@@ -27,4 +27,11 @@ jobs:
         with:
           name: vitashell-os-vpk
           path: build/vitashell-os.vpk
+          if-no-files-found: error
+
+      - name: Publish shell M0 plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitashell-shell-m0-suprx
+          path: build/vitashell-shell-m0.suprx
           if-no-files-found: error
