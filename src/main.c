@@ -113,6 +113,31 @@ static void draw_text(float x, float y, float scale,
     vita2d_pgf_draw_text(font, x, y, color, scale, text);
 }
 
+static void draw_icon_contained(vita2d_texture *texture,
+                                float x, float y, float max_w, float max_h) {
+    if (!texture) return;
+    float tw = (float)vita2d_texture_get_width(texture);
+    float th = (float)vita2d_texture_get_height(texture);
+    if (tw <= 0.0f || th <= 0.0f) return;
+    float sx = max_w / tw;
+    float sy = max_h / th;
+    float scale = sx < sy ? sx : sy;
+    float w = tw * scale;
+    float h = th * scale;
+    vita2d_draw_texture_scale(texture,
+        x + (max_w - w) * 0.5f, y + (max_h - h) * 0.5f,
+        scale, scale);
+}
+
+static vita2d_texture *find_title_icon(const char *title_id) {
+    if (!title_id) return NULL;
+    for (int i = 0; i < game_count; ++i) {
+        if (strcmp(games[i].title_id, title_id) == 0)
+            return games[i].icon;
+    }
+    return NULL;
+}
+
 static void draw_background(void) {
     vita2d_clear_screen();
     vita2d_draw_rectangle(0, 0, SCREEN_W, SCREEN_H, theme_presets[active_theme].background);
@@ -261,14 +286,15 @@ static void draw_library(void) {
         vita2d_draw_rectangle(x, y, width, height, edge);
         vita2d_draw_rectangle(x + 2, y + 2, width - 4,
                               height - 4, panel);
-        vita2d_draw_rectangle(x + 2, y + 2, width - 4, active ? 68 : 58,
-                              games[index].color);
+        /* Prefer the title's own installed icon over generated tile artwork. */
         if (games[index].icon) {
-            float icon_scale = active ? 0.56f : 0.46f;
-            int icon_size = active ? 64 : 54;
-            vita2d_draw_texture_scale(games[index].icon,
-                x + (width - icon_size) / 2, y + 3,
-                icon_scale, icon_scale);
+            draw_icon_contained(games[index].icon,
+                (float)(x + 4), (float)(y + 4),
+                (float)(width - 8), (float)(active ? 68 : 58));
+        } else {
+            vita2d_draw_rectangle(x + 2, y + 2, width - 4,
+                                  active ? 68 : 58,
+                                  theme_presets[active_theme].card);
         }
         vita2d_draw_rectangle(x + 2, y + (active ? 70 : 60),
                               width - 4, 1, rgba(255, 255, 255, 28));
@@ -366,7 +392,9 @@ static void draw_homebrew_page(void) {
         vita2d_draw_rectangle(72, y - 22, 3, 31,
             index == homebrew_selected
                 ? rgba(65, 143, 255, 255) : rgba(54, 82, 126, 255));
-        draw_text(88, y, 0.46f, rgba(240, 245, 255, 255),
+        draw_icon_contained(find_title_icon(homebrew_titles[index].title_id),
+                            84.0f, (float)(y - 17), 26.0f, 22.0f);
+        draw_text(120, y, 0.46f, rgba(240, 245, 255, 255),
                   homebrew_titles[index].title);
         draw_text(700, y, 0.39f, rgba(132, 169, 229, 255),
                   homebrew_titles[index].title_id);
