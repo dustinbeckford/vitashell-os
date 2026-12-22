@@ -160,59 +160,49 @@ static void update_featured_art(void) {
 }
 
 static void draw_hero(void) {
+    /* Cinematic, full-width featured tile with a readable dark text field. */
     vita2d_draw_rectangle(40, 119, 880, 218, theme_presets[active_theme].panel);
-    vita2d_draw_rectangle(40, 119, 4, 218, theme_presets[active_theme].accent);
-    vita2d_draw_rectangle(44, 120, 876, 216, theme_presets[active_theme].card);
-
-    /* Prefer the title's LiveArea background; retain a clean fallback. */
     if (featured_art) {
         float tw = (float)vita2d_texture_get_width(featured_art);
         float th = (float)vita2d_texture_get_height(featured_art);
-        float sx = 330.0f / tw;
-        float sy = 216.0f / th;
+        float sx = 880.0f / tw;
+        float sy = 218.0f / th;
         float scale = sx < sy ? sx : sy;
         float draw_w = tw * scale;
         float draw_h = th * scale;
-        float draw_x = 574.0f + featured_slide_offset + (330.0f - draw_w) * 0.5f;
-        float draw_y = 120.0f + (216.0f - draw_h) * 0.5f;
+        float draw_x = 40.0f + (880.0f - draw_w) * 0.5f + featured_slide_offset;
+        float draw_y = 119.0f + (218.0f - draw_h) * 0.5f;
         vita2d_draw_texture_scale(featured_art, draw_x, draw_y, scale, scale);
-        vita2d_draw_rectangle(574, 120, 346, 216, rgba(5, 12, 27, 72));
+        vita2d_draw_rectangle(40, 119, 880, 218, rgba(3, 8, 19, 172));
     } else {
-        vita2d_draw_rectangle(574, 120, 346, 216, rgba(18, 49, 96, 255));
-        vita2d_draw_rectangle(650, 120, 270, 216, rgba(28, 69, 132, 100));
-        vita2d_draw_rectangle(760, 120, 160, 216, rgba(62, 111, 190, 35));
+        vita2d_draw_rectangle(40, 119, 880, 218, theme_presets[active_theme].card);
+        for (int i = 0; i < 12; ++i) {
+            int x = 510 + i * 34;
+            vita2d_draw_rectangle(x, 119, 2, 218, rgba(64, 139, 255, 18));
+        }
+        vita2d_draw_rectangle(620, 119, 300, 218, rgba(25, 66, 132, 100));
     }
-    for (int i = 0; i < 7; ++i) {
-        vita2d_draw_rectangle(600 + i * 42, 120, 1, 216,
-                              rgba(174, 205, 255, 19));
-    }
-
+    vita2d_draw_rectangle(40, 119, 4, 218, theme_presets[active_theme].accent);
     if (game_count <= 0) {
-        draw_text(72, 158, 0.55f, rgba(104, 160, 255, 255), "YOUR LIBRARY");
+        draw_text(72, 158, 0.55f, theme_presets[active_theme].accent, "YOUR LIBRARY");
         draw_text(72, 211, 1.22f, rgba(246, 249, 255, 255), "WELCOME HOME");
-        draw_text(72, 244, 0.57f, rgba(175, 195, 228, 255),
+        draw_text(72, 244, 0.57f, rgba(225, 233, 249, 255),
                   "INSTALLED GAMES AND HOMEBREW WILL APPEAR HERE");
-        draw_text(72, 294, 0.48f, rgba(113, 157, 229, 255),
+        draw_text(72, 294, 0.48f, rgba(215, 226, 248, 255),
                   "CROSS  OPEN     TRIANGLE  CONTROL CENTER");
         return;
     }
 
     const GameCard *g = &games[selected];
-    draw_text(72, 157, 0.55f, rgba(100, 164, 255, 255), "RECENTLY PLAYED");
+    draw_text(72, 157, 0.55f, theme_presets[active_theme].accent, "FEATURED GAME");
     draw_text(72, 211, 1.28f, rgba(250, 252, 255, 255), g->title);
-    draw_text(73, 241, 0.53f, rgba(169, 193, 232, 255), g->title_id);
-    vita2d_draw_rectangle(72, 265, 94, 2, rgba(64, 139, 255, 220));
-    draw_text(72, 294, 0.49f, rgba(132, 169, 229, 255),
+    draw_text(73, 241, 0.53f, rgba(211, 224, 248, 255), g->title_id);
+    vita2d_draw_rectangle(72, 265, 94, 2, theme_presets[active_theme].accent);
+    draw_text(72, 294, 0.49f, rgba(225, 233, 249, 255),
               "CROSS  PLAY NOW     TRIANGLE  QUICK MENU");
-
     if (g->icon) {
-        vita2d_draw_texture_scale(g->icon, 676, 133, 1.42f, 1.42f);
-    } else {
-        vita2d_draw_rectangle(685, 164, 144, 112, g->color);
-        vita2d_draw_rectangle(704, 183, 106, 2, rgba(255, 255, 255, 100));
-        vita2d_draw_rectangle(722, 198, 88, 2, rgba(255, 255, 255, 65));
+        vita2d_draw_texture_scale(g->icon, 824, 133, 1.12f, 1.12f);
     }
-    draw_text(833, 321, 0.39f, rgba(182, 207, 247, 220), "FEATURED");
 }
 
 static void draw_library(void) {
