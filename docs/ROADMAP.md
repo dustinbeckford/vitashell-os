@@ -12,6 +12,15 @@
 - [x] Confirm dashboard rendering, installed-title display, D-pad navigation and touchscreen selection on-device
 
 ## Stage 1: real content
+- [x] Redesign top navigation around Games, Store, Friends, Media, Account and System.
+- [x] Add upper-right Settings cog entry point.
+- [x] Add Store page scaffold and surface the existing allowlisted homebrew collection.
+- [x] Add Friends page empty state without inventing online presence.
+- [x] Add Account/Trophies page empty state without inventing trophy data.
+- [ ] Connect Store catalog and safe install/update workflow to a verified homebrew store.
+- [ ] Integrate a verified trophy data source and per-game trophy views.
+- [ ] Implement friends identity, presence and messaging through a compatible service.
+- [ ] Add a polished animated launch handoff and validate return-to-dashboard on hardware.
 - [x] Read-only scan of `ux0:app/` for installed title folders
 - [x] Bounds-checked extraction of `TITLE` from `sce_sys/param.sfo`
 - [x] Six-card scrolling viewport for up to 64 discovered titles
