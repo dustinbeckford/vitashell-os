@@ -14,7 +14,8 @@ A PS5-inspired dashboard prototype for the PS Vita OLED (PCH-1000), firmware 3.6
 - Loads installed `icon0.png` from `ux0:appmeta/<TITLE_ID>/` or the app's `sce_sys/` directory when available.
 - D-pad navigation plus front touchscreen selection and featured-title launch request.
 - Live clock, battery percentage and visual quick panel.
-- Working six-section navigation using L/R shoulder buttons and touchscreen header selection; Games is implemented, while other sections are clearly marked previews.
+- Working six-section navigation using L/R shoulder buttons and touchscreen header selection.
+- Homebrew collection populated from an explicit title-ID allowlist, with D-pad navigation and AppMgr launch requests; no unreliable title-ID guessing.
 - Title launch requests through the documented AppMgr URI interface, with visible error reporting.
 
 ## Hardware validation
@@ -46,6 +47,20 @@ cmake --build build --parallel
 
 Expected package: `vitashell-os.vpk`.
 
+## Homebrew collection
+
+The Homebrew section intentionally uses a manual allowlist instead of guessing from title IDs or generic PARAM.SFO categories. Those metadata fields describe application/content types, not a guaranteed homebrew-versus-retail distinction.
+
+Create the folder `ux0:data/vitashell-os/` and a UTF-8 text file named `homebrew.txt`. Add one installed title ID per line, for example:
+
+```text
+# My homebrew apps
+VITXXXXXX
+MLCL00001
+```
+
+Only IDs that also exist in the installed `ux0:app/` scan are shown. The app reads this file only; it does not install, modify, or delete titles. Changes are picked up when the dashboard starts.
+
 ## Install and test
 
 1. Build the VPK on a VitaSDK-equipped host.
@@ -62,9 +77,10 @@ Do not add this prototype to `ur0:tai/config.txt`. It is not a shell plugin.
 | Input | Action |
 |---|---|
 | D-pad left/right | Move between installed titles (Games section) |
+| D-pad up/down | Move through the Homebrew collection |
 | L / R shoulder buttons | Switch dashboard sections |
 | Touchscreen | Select a section or game card |
-| Cross | Launch selected title (Games section) |
+| Cross | Launch selected game or allowlisted homebrew title |
 | Triangle | Open / close quick panel |
 | Circle | Close quick panel |
 | Start | Toggle quick panel |
