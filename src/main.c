@@ -1077,6 +1077,7 @@ int main(void) {
     game_count = vshl_library_scan(installed_titles, TITLE_CAPACITY);
     homebrew_count = vshl_homebrew_scan(homebrew_titles, TITLE_CAPACITY);
     refresh_media_list();
+    store_catalog_status = vshl_store_catalog_load_cache(&store_catalog);
     for (int i = 0; i < game_count; ++i) {
         games[i].title = installed_titles[i].title;
         games[i].title_id = installed_titles[i].title_id;
