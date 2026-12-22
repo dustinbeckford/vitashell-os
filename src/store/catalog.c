@@ -2,6 +2,7 @@
 
 #include <ctype.h>
 #include <string.h>
+#include <stdlib.h>
 
 #define TOKEN_CAPACITY 32768
 #define MAX_DEPTH 48
@@ -97,6 +98,18 @@ static int parse_value(JsonParser *p, int parent, int depth) {
         p->pos++;
     }
     if (p->pos == start) return -1;
+    size_t n = p->pos - start;
+    int literal = (n == 4 && memcmp(p->src + start, "true", 4) == 0) ||
+                  (n == 5 && memcmp(p->src + start, "false", 5) == 0) ||
+                  (n == 4 && memcmp(p->src + start, "null", 4) == 0);
+    if (!literal) {
+        char number[48];
+        if (n == 0 || n >= sizeof(number)) return -1;
+        memcpy(number, p->src + start, n); number[n] = '\0';
+        char *end = NULL;
+        (void)strtod(number, &end);
+        if (!end || end != number + n) return -1;
+    }
     int t = add_token(p, JT_PRIMITIVE, parent, start);
     if (t < 0) return -1;
     p->tokens[t].end = p->pos; return t;
