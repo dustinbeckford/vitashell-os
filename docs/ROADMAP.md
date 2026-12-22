@@ -26,7 +26,7 @@
 - [x] Implement Homebrew collection from a user-maintained title-ID allowlist, with D-pad selection and launch requests
 - [x] Implement read-only Media Center browser for music, video and picture folders
 - [ ] Add media playback and image viewing after validating supported Vita media APIs
-- [ ] Implement Plugins, Themes and System section content
+- [ ] Implement Plugins and System section content\n- [x] Add Theme Studio with three built-in dashboard palettes and controller/touch selection
 - [ ] Add manual/automatic library refresh (including Homebrew allowlist reload)
 - [x] Resolve landscape LiveArea `bg0.png` / `pic0.png` artwork for the featured title
 - [x] Keep featured artwork aspect ratio and replace the prior texture on selection change
