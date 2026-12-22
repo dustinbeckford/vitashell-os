@@ -21,6 +21,26 @@
 #define TITLE_CAPACITY VSHL_MAX_TITLES
 
 typedef struct {
+    const char *name;
+    const char *description;
+    unsigned int background;
+    unsigned int upper;
+    unsigned int panel;
+    unsigned int accent;
+    unsigned int accent_soft;
+    unsigned int card;
+} ThemePreset;
+
+static const ThemePreset theme_presets[] = {
+    { "MIDNIGHT BLUE", "Original PlayStation-inspired blue.", 0xFF140905, 0xFF271209, 0xFF3A1D0D, 0xFFFF8F41, 0xFF75431F, 0xFF4B2B18 },
+    { "OLED CYAN", "Deep black with crisp cyan accents.", 0xFF080B08, 0xFF101A0D, 0xFF182D12, 0xFFFFD65A, 0xFF806B2D, 0xFF263C20 },
+    { "NEON VIOLET", "Dark graphite with electric violet accents.", 0xFF10070C, 0xFF1C0D19, 0xFF32162A, 0xFFFF79D8, 0xFF783B6B, 0xFF47233F }
+};
+#define THEME_COUNT ((int)(sizeof(theme_presets) / sizeof(theme_presets[0])))
+static int active_theme;
+static int theme_selected;
+
+typedef struct {
     const char *title;
     const char *title_id;
     unsigned int color;
