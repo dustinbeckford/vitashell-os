@@ -90,7 +90,7 @@ static const unsigned int card_colors[CARD_COUNT] = {
     0xFF357D79, 0xFF9B343A, 0xFF4C5472
 };
 static const char *nav_items[] = {
-    "GAMES", "HOMEBREW", "MEDIA", "PLUGINS", "THEMES", "SYSTEM"
+    "GAMES", "STORE", "FRIENDS", "MEDIA", "ACCOUNT", "SYSTEM"
 };
 static int selected;
 static int active_category;
@@ -178,7 +178,7 @@ static void draw_header(void) {
     vita2d_draw_rectangle(40, 69, 780, 1, rgba(139, 176, 236, 38));
     vita2d_draw_rectangle(40, 115, 780, 1, rgba(139, 176, 236, 25));
     int x = 52;
-    const int widths[] = {66, 112, 76, 90, 76, 76};
+    const int widths[] = {66, 68, 88, 70, 82, 72};
     for (int i = 0; i < 6; ++i) {
         if (i == active_category) {
             vita2d_draw_rectangle(x - 8, 76, widths[i] + 16, 33,
@@ -692,7 +692,59 @@ static void draw_system_page(void) {
               "INVENTORY ONLY  /  NO SYSTEM SETTINGS ARE MODIFIED");
 }
 
-static void draw_category_page(void) {
+
+static void draw_store_page(void) {
+    vita2d_draw_rectangle(40, 119, 880, 348, theme_presets[active_theme].panel);
+    vita2d_draw_rectangle(40, 119, 4, 348, theme_presets[active_theme].accent);
+    draw_text(72, 160, 0.55f, theme_presets[active_theme].accent, "VITASHELL OS  /  STORE");
+    draw_text(72, 211, 1.0f, rgba(250, 252, 255, 255), "VITA HOMEBREW STORE");
+    draw_text(72, 250, 0.48f, rgba(169, 193, 232, 255),
+              "A FUTURE CATALOG FOR HOMEBREW APPS, GAMES, PLUGINS AND THEMES.");
+    vita2d_draw_rectangle(72, 280, 816, 1, rgba(72, 104, 157, 100));
+    draw_text(72, 321, 0.58f, rgba(240, 245, 255, 255), "YOUR INSTALLED HOMEBREW");
+    char count[32];
+    snprintf(count, sizeof(count), "%d ALLOWLISTED TITLES", homebrew_count);
+    draw_text(72, 350, 0.43f, theme_presets[active_theme].accent, count);
+    if (homebrew_count > 0) {
+        int first = homebrew_selected >= 5 ? homebrew_selected - 4 : 0;
+        int visible = homebrew_count - first;
+        if (visible > 5) visible = 5;
+        for (int i = 0; i < visible; ++i) {
+            int idx = first + i;
+            int y = 382 + i * 18;
+            draw_text(92, y, 0.34f, rgba(210, 224, 248, 255), homebrew_titles[idx].title);
+        }
+    }
+    draw_text(72, 454, 0.39f, rgba(132, 169, 229, 255),
+              "STORE CONNECTIVITY AND INSTALL FLOW ARE NOT ENABLED YET.");
+}
+
+static void draw_friends_page(void) {
+    vita2d_draw_rectangle(40, 119, 880, 348, theme_presets[active_theme].panel);
+    vita2d_draw_rectangle(40, 119, 4, 348, theme_presets[active_theme].accent);
+    draw_text(72, 160, 0.55f, theme_presets[active_theme].accent, "VITASHELL OS  /  FRIENDS");
+    draw_text(72, 218, 1.0f, rgba(250, 252, 255, 255), "YOUR FRIENDS");
+    draw_text(72, 272, 0.56f, rgba(169, 193, 232, 255), "YOUR FRIEND LIST WILL LIVE HERE.");
+    draw_text(72, 319, 0.44f, rgba(132, 169, 229, 255),
+              "ONLINE PRESENCE AND MESSAGING REQUIRE A COMPATIBLE NETWORK SERVICE.");
+    draw_text(72, 390, 0.42f, rgba(132, 169, 229, 255),
+              "NO ACCOUNTS OR ONLINE STATUS ARE FABRICATED.");
+}
+
+static void draw_account_page(void) {
+    vita2d_draw_rectangle(40, 119, 880, 348, theme_presets[active_theme].panel);
+    vita2d_draw_rectangle(40, 119, 4, 348, theme_presets[active_theme].accent);
+    draw_text(72, 160, 0.55f, theme_presets[active_theme].accent, "VITASHELL OS  /  ACCOUNT");
+    draw_text(72, 218, 1.0f, rgba(250, 252, 255, 255), "PLAYER PROFILE");
+    draw_text(72, 267, 0.52f, rgba(169, 193, 232, 255), "TROPHY OVERVIEW");
+    draw_text(72, 307, 0.46f, rgba(240, 245, 255, 255),
+              "TROPHY DATA IS NOT YET CONNECTED TO A VERIFIED VITA SERVICE.");
+    draw_text(72, 365, 0.42f, rgba(132, 169, 229, 255),
+              "PER-GAME TROPHY LISTS, PROGRESS AND PROFILE DETAILS ARE PLANNED.");
+    draw_text(72, 426, 0.40f, rgba(132, 169, 229, 255),
+              "THIS PAGE DOES NOT DISPLAY MOCK OR INVENTED TROPHY COUNTS.");
+}
+\nstatic void draw_category_page(void) {
     static const char *headings[] = {
         "YOUR GAME LIBRARY", "HOMEBREW COLLECTION", "MEDIA CENTER",
         "PLUGIN MANAGER", "THEME STUDIO", "SYSTEM SETTINGS"
@@ -779,14 +831,14 @@ static void update_touch(void) {
             settings_open = 1;
             settings_detail = 0;
         } else if (y >= 70 && y <= 108 && x >= 48 && x <= 850) {
-            static const int widths[] = {66, 112, 76, 90, 76, 76};
+            static const int widths[] = {66, 68, 88, 70, 82, 72};
             int nav_x = 48;
             for (int i = 0; i < 6; ++i) {
                 if (x >= nav_x && x < nav_x + widths[i]) {
                     active_category = i;
                     break;
                 }
-                nav_x += widths[i] + 25;
+                nav_x += widths[i] + 18;
             }
         } else if (active_category == 2) {
             if (y >= 154 && y <= 192) {
