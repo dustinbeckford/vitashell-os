@@ -12,6 +12,7 @@
 #include <vita2d.h>
 #include "content/library.h"
 #include "content/media.h"
+#include "store/cache.h"
 
 #define SCREEN_W 960
 #define SCREEN_H 544
@@ -693,6 +694,10 @@ static void draw_system_page(void) {
 }
 
 
+static VshlStoreCatalog store_catalog;
+static int store_catalog_status = -2;
+static int store_selected;
+static int store_detail;
 static int store_section;
 static const char *store_sections[] = {
     "FEATURED", "HOMEBREW", "VITA", "PSP", "PS1"
@@ -723,16 +728,49 @@ static void draw_store_page(void) {
         x += width + 8;
     }
     vita2d_draw_rectangle(72, 298, 816, 1, rgba(72, 104, 157, 100));
-    vita2d_draw_rectangle(72, 316, 816, 104, rgba(12, 26, 48, 255));
-    vita2d_draw_rectangle(72, 316, 4, 104, theme_presets[active_theme].accent);
-    draw_text(96, 352, 0.62f, rgba(250, 252, 255, 255),
-              store_sections[store_section]);
-    draw_text(96, 379, 0.40f, rgba(169, 193, 232, 255),
-              "NATIVE CATALOG VIEW");
-    draw_text(96, 400, 0.37f, rgba(132, 169, 229, 255),
-              "CATALOG NETWORK + LIVE DATA ADAPTER NOT CONNECTED YET");
-    draw_text(72, 449, 0.38f, rgba(132, 169, 229, 255),
-              "LEFT / RIGHT  CHANGE CATALOG     TRIANGLE  CONTROL CENTER");
+    if (store_catalog_status == 0 && store_catalog.count > 0) {
+        if (store_detail) {
+            const VshlStoreItem *item = &store_catalog.items[store_selected];
+            draw_text(72, 326, 0.58f, rgba(250, 252, 255, 255), item->title);
+            draw_text(72, 354, 0.40f, theme_presets[active_theme].accent,
+                      item->title_id[0] ? item->title_id : item->id);
+            draw_text(72, 382, 0.38f, rgba(180, 199, 230, 255),
+                      item->description[0] ? item->description : "No description supplied.");
+            draw_text(72, 408, 0.36f, rgba(132, 169, 229, 255),
+                      item->version[0] ? item->version : "Version not specified");
+            draw_text(72, 449, 0.38f, rgba(132, 169, 229, 255),
+                      "CIRCLE  BACK TO CATALOG");
+        } else {
+            int first = store_selected >= 5 ? store_selected - 4 : 0;
+            int visible = (int)store_catalog.count - first;
+            if (visible > 5) visible = 5;
+            for (int slot = 0; slot < visible; ++slot) {
+                int index = first + slot;
+                int y = 326 + slot * 25;
+                unsigned int panel = index == store_selected
+                    ? rgba(37, 76, 128, 255) : rgba(16, 33, 59, 255);
+                vita2d_draw_rectangle(96, y - 17, 760, 22, panel);
+                vita2d_draw_rectangle(96, y - 17, 3, 22,
+                    index == store_selected ? theme_presets[active_theme].accent
+                                            : rgba(45, 71, 110, 255));
+                draw_text(110, y, 0.39f, rgba(245, 248, 255, 255),
+                          store_catalog.items[index].title);
+                draw_text(760, y, 0.32f, rgba(137, 164, 207, 255),
+                          store_catalog.items[index].version);
+            }
+            draw_text(72, 464, 0.35f, rgba(132, 169, 229, 255),
+                      "UP / DOWN SELECT     CROSS DETAILS");
+        }
+    } else {
+        draw_text(96, 352, 0.58f, rgba(250, 252, 255, 255),
+                  store_catalog_status == -2 ? "NO CACHED CATALOG" : "CATALOG UNAVAILABLE");
+        draw_text(96, 382, 0.38f, rgba(169, 193, 232, 255),
+                  "CACHE: ux0:data/vitashell-os/catalog.json");
+        draw_text(96, 408, 0.36f, rgba(132, 169, 229, 255),
+                  "NETWORK REFRESH IS THE NEXT INTEGRATION MILESTONE");
+        draw_text(72, 449, 0.38f, rgba(132, 169, 229, 255),
+                  "NO SECOND APP IS REQUIRED");
+    }
 }
 
 static void draw_friends_page(void) {
@@ -964,6 +1002,14 @@ static void update_input(void) {
     if (active_category == 1) {
         if (pressed & SCE_CTRL_RIGHT) store_section = (store_section + 1) % 5;
         if (pressed & SCE_CTRL_LEFT) store_section = (store_section + 4) % 5;
+        if (store_catalog_status == 0 && store_catalog.count > 0) {
+            if (pressed & SCE_CTRL_CROSS) store_detail = !store_detail;
+            if (!store_detail && (pressed & SCE_CTRL_DOWN) &&
+                store_selected + 1 < (int)store_catalog.count) store_selected++;
+            if (!store_detail && (pressed & SCE_CTRL_UP) && store_selected > 0)
+                store_selected--;
+            if (store_detail && (pressed & SCE_CTRL_CIRCLE)) store_detail = 0;
+        }
         return;
     }
     if (active_category == 4) {
