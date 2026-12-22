@@ -728,7 +728,8 @@ static void draw_store_page(void) {
         x += width + 8;
     }
     vita2d_draw_rectangle(72, 298, 816, 1, rgba(72, 104, 157, 100));
-    if (store_catalog_status == 0 && store_catalog.count > 0) {
+    if ((store_section == 0 || store_section == 1) &&
+        store_catalog_status == 0 && store_catalog.count > 0) {
         if (store_detail) {
             const VshlStoreItem *item = &store_catalog.items[store_selected];
             draw_text(72, 326, 0.58f, rgba(250, 252, 255, 255), item->title);
@@ -762,8 +763,11 @@ static void draw_store_page(void) {
                       "UP / DOWN SELECT     CROSS DETAILS");
         }
     } else {
-        draw_text(96, 352, 0.58f, rgba(250, 252, 255, 255),
-                  store_catalog_status == -2 ? "NO CACHED CATALOG" : "CATALOG UNAVAILABLE");
+        const char *message = store_section > 1
+            ? "THIS CATALOG IS NOT ENABLED YET"
+            : (store_catalog_status == -2 ? "NO CACHED HOMEBREW CATALOG"
+                                          : "CATALOG UNAVAILABLE");
+        draw_text(96, 352, 0.58f, rgba(250, 252, 255, 255), message);
         draw_text(96, 382, 0.38f, rgba(169, 193, 232, 255),
                   "CACHE: ux0:data/vitashell-os/catalog.json");
         draw_text(96, 408, 0.36f, rgba(132, 169, 229, 255),
@@ -893,6 +897,35 @@ static void update_touch(void) {
                     break;
                 }
                 nav_x += widths[i] + 18;
+            }
+        } else if (active_category == 1) {
+            if (y >= 250 && y <= 282) {
+                int tab_x = 72;
+                for (int i = 0; i < 5; ++i) {
+                    int width = i == 0 ? 116 : 104;
+                    if (x >= tab_x && x < tab_x + width) {
+                        store_section = i;
+                        store_selected = 0;
+                        store_detail = 0;
+                        break;
+                    }
+                    tab_x += width + 8;
+                }
+            } else if ((store_section == 0 || store_section == 1) &&
+                       store_catalog_status == 0 && store_catalog.count > 0 &&
+                       y >= 309 && y < 442) {
+                if (store_detail) {
+                    if (y >= 316) store_detail = 0;
+                } else {
+                    int first = store_selected >= 5 ? store_selected - 4 : 0;
+                    int slot = (y - 309) / 25;
+                    int visible = (int)store_catalog.count - first;
+                    if (visible > 5) visible = 5;
+                    if (slot >= 0 && slot < visible) {
+                        store_selected = first + slot;
+                        store_detail = 1;
+                    }
+                }
             }
         } else if (active_category == 3) {
             if (y >= 154 && y <= 192) {
