@@ -22,6 +22,8 @@
 - [ ] Validate quick-panel behavior under extended use
 - [ ] Validate suspend/resume and longer-session stability
 - [ ] Test large libraries, missing metadata and unusual title entries
+- [x] Add six-section dashboard navigation and category preview routing
+- [ ] Implement Homebrew, Media, Plugins, Themes and System section content
 - [ ] Add manual/automatic library refresh
 - [ ] Read landscape LiveArea artwork
 - [ ] Add a bounded artwork cache
