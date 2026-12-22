@@ -10,7 +10,7 @@ A PS5-inspired dashboard prototype for the PS Vita OLED (PCH-1000), firmware 3.6
 - PS5-inspired top navigation: Games, Store, Friends, Media, Account and System.
 - Dedicated Settings cog in the upper-right corner.
 - Dynamic installed-title carousel and featured hero using each title's installed LiveArea artwork and icon assets.
-- Store tab launches the separate PSVitaAlive application (`PSVAS1178`) through the existing AppMgr URI launcher. Install PSVitaAlive separately; its catalog, network, download queue, installer and updater remain isolated in that app. Friends presence/messaging and trophy synchronization are not connected yet.
+- Store integration is being redesigned to consume PSVitaAlive's public catalog directly inside VitaShell OS. The separate-app launcher remains a temporary fallback until the native catalog, download and install pipeline is implemented and validated. Friends presence/messaging and trophy synchronization are not connected yet.
 
 - 960×544 dashboard layout with a featured-title panel.
 - Six-card scrolling viewport for up to 64 discovered titles.
@@ -27,7 +27,7 @@ A PS5-inspired dashboard prototype for the PS Vita OLED (PCH-1000), firmware 3.6
 
 ## Dashboard redesign status
 
-The current redesign adds dedicated Store, Friends and Account/Trophies views and moves Media to its own top-level tab. The Store tab now launches the open-source PSVitaAlive app (Title ID `PSVAS1178`) through AppMgr. PSVitaAlive owns the catalog, downloads, installation and self-update lifecycle; VitaShell OS does not copy or fork its catalog/installer code. Friends and Account pages are intentionally empty-state scaffolds until compatible services and verified Vita trophy APIs are established. PSVitaAlive is MIT-licensed; see https://github.com/VegettoSan/PSVitaAlive.
+The current redesign adds dedicated Store, Friends and Account/Trophies views and moves Media to its own top-level tab. The native Store is planned to consume PSVitaAlive's public JSON catalog endpoints while keeping VitaShell OS's own UI, cache, downloader and installer. The PSVitaAlive app launch remains a temporary fallback, not the final Store experience. Friends and Account pages are intentionally empty-state scaffolds until compatible services and verified Vita trophy APIs are established. PSVitaAlive is MIT-licensed; see https://github.com/VegettoSan/PSVitaAlive.
 
 The selected-game hero continues to load the installed title's LiveArea background artwork when available, with its installed icon used as the title tile. Launch requests still use the existing AppMgr URI path. A fully animated launch handoff and guaranteed return-to-dashboard behavior require device validation and are not claimed as complete.
 
