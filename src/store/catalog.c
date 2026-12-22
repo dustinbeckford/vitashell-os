@@ -184,8 +184,8 @@ static int parse_record(const char *json, size_t length,
 }
 
 static void skip_space(const char *json, size_t length, size_t *pos) {
-    while (*pos < length && (json[*pos] == ' ' || json[*pos] == '\\n' ||
-           json[*pos] == '\\r' || json[*pos] == '\\t')) (*pos)++;
+    while (*pos < length && (json[*pos] == ' ' || json[*pos] == '\${ch}' ||
+           json[*pos] == '\${ch}' || json[*pos] == '\${ch}')) (*pos)++;
 }
 
 /*
@@ -221,7 +221,7 @@ int vshl_store_catalog_parse(const char *json, size_t length,
             char ch = json[pos];
             if (in_string) {
                 if (escaped) escaped = 0;
-                else if (ch == '\\\\') escaped = 1;
+                else if (ch == '\\') escaped = 1;
                 else if (ch == '"') in_string = 0;
                 continue;
             }
@@ -242,10 +242,10 @@ int vshl_store_catalog_parse(const char *json, size_t length,
             return -2;
 
         size_t end = pos;
-        while (begin < end && (json[begin] == ' ' || json[begin] == '\\n' ||
-               json[begin] == '\\r' || json[begin] == '\\t')) begin++;
-        while (end > begin && (json[end - 1] == ' ' || json[end - 1] == '\\n' ||
-               json[end - 1] == '\\r' || json[end - 1] == '\\t')) end--;
+        while (begin < end && (json[begin] == ' ' || json[begin] == '\${ch}' ||
+               json[begin] == '\${ch}' || json[begin] == '\${ch}')) begin++;
+        while (end > begin && (json[end - 1] == ' ' || json[end - 1] == '\${ch}' ||
+               json[end - 1] == '\${ch}' || json[end - 1] == '\${ch}')) end--;
 
         if (begin < end && json[begin] == '{') {
             VshlStoreItem item;
