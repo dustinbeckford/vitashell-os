@@ -88,26 +88,43 @@ static int read_title_name(const char *path, char *out, unsigned int out_size) {
     return copy_sfo_string(sfo, (unsigned int)got, "TITLE", out, out_size);
 }
 
-static void find_icon_path(const char *title_id, char *out, unsigned int out_size) {
-    static const char *formats[] = {
-        "ux0:appmeta/%s/icon0.png",
-        "ux0:app/%s/sce_sys/icon0.png"
-    };
+static int find_existing_art(const char *title_id, const char *const *formats,
+                             unsigned int format_count, char *out, unsigned int out_size) {
+    if (!out || out_size == 0) return 0;
     out[0] = '\0';
-    for (unsigned int i = 0; i < sizeof(formats) / sizeof(formats[0]); ++i) {
-        char candidate[128];
+    for (unsigned int i = 0; i < format_count; ++i) {
+        char candidate[192];
         int n = snprintf(candidate, sizeof(candidate), formats[i], title_id);
-        if (n < 0 || n >= (int)sizeof(candidate))
-            continue;
+        if (n < 0 || n >= (int)sizeof(candidate)) continue;
         SceIoStat st;
         if (sceIoGetstat(candidate, &st) == 0 && SCE_S_ISREG(st.st_mode)) {
             strncpy(out, candidate, out_size - 1);
             out[out_size - 1] = '\0';
-            return;
+            return 1;
         }
     }
+    return 0;
 }
 
+static void find_icon_path(const char *title_id, char *out, unsigned int out_size) {
+    static const char *formats[] = {
+        "ux0:app/%s/sce_sys/icon0.png",
+        "ux0:appmeta/%s/icon0.png",
+        "ux0:appmeta/%s/sce_sys/icon0.png"
+    };
+    find_existing_art(title_id, formats, sizeof(formats) / sizeof(formats[0]), out, out_size);
+}
+
+static void find_hero_path(const char *title_id, char *out, unsigned int out_size) {
+    static const char *formats[] = {
+        "ux0:appmeta/%s/livearea/contents/bg0.png",
+        "ux0:appmeta/%s/sce_sys/livearea/contents/bg0.png",
+        "ux0:app/%s/sce_sys/livearea/contents/bg0.png",
+        "ux0:appmeta/%s/pic0.png",
+        "ux0:app/%s/sce_sys/pic0.png"
+    };
+    find_existing_art(title_id, formats, sizeof(formats) / sizeof(formats[0]), out, out_size);
+}
 static int valid_title_id(const char *name) {
     size_t n = strlen(name);
     if (n < 9 || n >= VSHL_TITLE_ID_LEN) return 0;
@@ -151,6 +168,8 @@ int vshl_library_scan(VshlTitle *out, int capacity) {
                     sizeof(candidate.title) - 1);
         find_icon_path(candidate.title_id, candidate.icon_path,
                        sizeof(candidate.icon_path));
+        find_hero_path(candidate.title_id, candidate.hero_path,
+                       sizeof(candidate.hero_path));
 
         out[count++] = candidate;
     }
