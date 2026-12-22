@@ -184,10 +184,9 @@ static int parse_record(const char *json, size_t length,
 }
 
 static void skip_space(const char *json, size_t length, size_t *pos) {
-    while (*pos < length && (json[*pos] == ' ' || json[*pos] == '\${ch}' ||
-           json[*pos] == '\${ch}' || json[*pos] == '\${ch}')) (*pos)++;
+    while (*pos < length && (json[*pos] == ' ' || json[*pos] == '\n' ||
+           json[*pos] == '\r' || json[*pos] == '\t')) (*pos)++;
 }
-
 /*
  * Stream the top-level array one object at a time. The live Homebrew feed is
  * about 3 MiB and exceeds the old whole-document 32K-token arena. Parsing
