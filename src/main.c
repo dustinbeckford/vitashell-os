@@ -270,8 +270,7 @@ static void draw_library(void) {
     if (visible > CARD_COUNT) visible = CARD_COUNT;
 
     /* Keep the carousel within the screen while giving focus to the active tile. */
-    int total_width = visible * 132 + (visible - 1) * 10;
-    if (selected >= first && selected < first + visible) total_width += 16;
+    int total_width = visible * 132 + (visible - 1) * CARD_GAP + 16;
     int x = (SCREEN_W - total_width) / 2;
     for (int slot = 0; slot < visible; ++slot) {
         int index = first + slot;
@@ -340,26 +339,45 @@ static void draw_bottom_widgets(void) {
 
 static void draw_quick_panel(void) {
     if (!quick_open) return;
-    vita2d_draw_rectangle(0, 0, SCREEN_W, SCREEN_H, rgba(0, 0, 0, 150));
-    vita2d_draw_rectangle(592, 62, 328, 420, rgba(13, 25, 47, 250));
-    vita2d_draw_rectangle(592, 62, 328, 4, rgba(65, 143, 255, 255));
-    draw_text(620, 108, 0.82f, rgba(247, 250, 255, 255), "CONTROL CENTER");
-    draw_text(620, 143, 0.47f, rgba(111, 158, 241, 255), "QUICK SETTINGS");
-    const char *items[] = {
-        "WI-FI       SYSTEM SHORTCUT",
-        "BLUETOOTH   SYSTEM SHORTCUT",
-        "BRIGHTNESS  PROTOTYPE",
-        "VOLUME      PROTOTYPE",
-        "POWER       SYSTEM MENU"
+
+    /* Layered translucent surfaces evoke the PS5 Control Center overlay. */
+    vita2d_draw_rectangle(0, 0, SCREEN_W, SCREEN_H, rgba(1, 4, 12, 174));
+    vita2d_draw_rectangle(574, 42, 346, 452, rgba(8, 17, 34, 226));
+    vita2d_draw_rectangle(574, 42, 346, 1, rgba(160, 193, 244, 55));
+    vita2d_draw_rectangle(574, 42, 3, 452, rgba(71, 143, 255, 230));
+    vita2d_draw_rectangle(574, 42, 346, 4, theme_presets[active_theme].accent);
+
+    draw_text(602, 88, 0.78f, rgba(247, 250, 255, 255), "CONTROL CENTER");
+    draw_text(603, 115, 0.40f, rgba(125, 165, 231, 255),
+              "VITASHELL OS  /  QUICK ACCESS");
+    vita2d_draw_rectangle(602, 132, 290, 1, rgba(135, 169, 222, 52));
+
+    const char *labels[] = {
+        "WI-FI", "BLUETOOTH", "BRIGHTNESS", "VOLUME", "POWER"
+    };
+    const char *states[] = {
+        "SYSTEM SHORTCUT", "SYSTEM SHORTCUT", "COMING SOON",
+        "COMING SOON", "SYSTEM MENU"
     };
     for (int i = 0; i < 5; ++i) {
-        int y = 184 + i * 48;
-        vita2d_draw_rectangle(616, y - 23, 280, 37, rgba(28, 45, 74, 255));
-        vita2d_draw_rectangle(616, y - 23, 3, 37, rgba(62, 128, 229, 210));
-        draw_text(630, y, 0.45f, rgba(220, 231, 250, 255), items[i]);
+        int y = 158 + i * 57;
+        unsigned int surface = i == 0
+            ? rgba(43, 69, 108, 190) : rgba(23, 39, 65, 176);
+        vita2d_draw_rectangle(602, y, 290, 45, surface);
+        vita2d_draw_rectangle(602, y, 3, 45,
+                              i == 0 ? theme_presets[active_theme].accent
+                                     : rgba(73, 111, 170, 125));
+        vita2d_draw_rectangle(618, y + 10, 24, 24,
+                              rgba(55, 93, 151, 160));
+        vita2d_draw_rectangle(625, y + 16, 10, 12,
+                              rgba(211, 228, 255, 225));
+        draw_text(656, y + 20, 0.46f, rgba(239, 245, 255, 255), labels[i]);
+        draw_text(656, y + 35, 0.31f, rgba(143, 170, 211, 255), states[i]);
+        vita2d_draw_rectangle(862, y + 18, 14, 3,
+                              rgba(103, 143, 207, 150));
     }
-    draw_text(620, 444, 0.43f, rgba(126, 157, 208, 255),
-              "TRIANGLE / START CLOSE");
+    draw_text(602, 466, 0.39f, rgba(145, 174, 222, 255),
+              "TRIANGLE / START  CLOSE CONTROL CENTER");
 }
 
 
