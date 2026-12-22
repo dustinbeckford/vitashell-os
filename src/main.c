@@ -697,26 +697,17 @@ static void draw_store_page(void) {
     vita2d_draw_rectangle(40, 119, 880, 348, theme_presets[active_theme].panel);
     vita2d_draw_rectangle(40, 119, 4, 348, theme_presets[active_theme].accent);
     draw_text(72, 160, 0.55f, theme_presets[active_theme].accent, "VITASHELL OS  /  STORE");
-    draw_text(72, 211, 1.0f, rgba(250, 252, 255, 255), "VITA HOMEBREW STORE");
+    draw_text(72, 211, 1.0f, rgba(250, 252, 255, 255), "PSVITAALIVE STORE");
     draw_text(72, 250, 0.48f, rgba(169, 193, 232, 255),
-              "A FUTURE CATALOG FOR HOMEBREW APPS, GAMES, PLUGINS AND THEMES.");
+              "HOMEbrew  /  PS VITA  /  PSP  /  PS1 CATALOGS");
     vita2d_draw_rectangle(72, 280, 816, 1, rgba(72, 104, 157, 100));
-    draw_text(72, 321, 0.58f, rgba(240, 245, 255, 255), "YOUR INSTALLED HOMEBREW");
-    char count[32];
-    snprintf(count, sizeof(count), "%d ALLOWLISTED TITLES", homebrew_count);
-    draw_text(72, 350, 0.43f, theme_presets[active_theme].accent, count);
-    if (homebrew_count > 0) {
-        int first = homebrew_selected >= 5 ? homebrew_selected - 4 : 0;
-        int visible = homebrew_count - first;
-        if (visible > 5) visible = 5;
-        for (int i = 0; i < visible; ++i) {
-            int idx = first + i;
-            int y = 382 + i * 18;
-            draw_text(92, y, 0.34f, rgba(210, 224, 248, 255), homebrew_titles[idx].title);
-        }
-    }
-    draw_text(72, 454, 0.39f, rgba(132, 169, 229, 255),
-              "STORE CONNECTIVITY AND INSTALL FLOW ARE NOT ENABLED YET.");
+    vita2d_draw_rectangle(72, 302, 816, 88, rgba(22, 48, 85, 255));
+    vita2d_draw_rectangle(72, 302, 4, 88, theme_presets[active_theme].accent);
+    draw_text(96, 338, 0.68f, rgba(250, 252, 255, 255), "OPEN PSVITAALIVE");
+    draw_text(96, 365, 0.40f, rgba(169, 193, 232, 255),
+              "PRESS X OR TAP HERE  /  TITLE ID: PSVAS1178");
+    draw_text(72, 432, 0.40f, rgba(132, 169, 229, 255),
+              "INSTALL PSVITAALIVE FIRST. ITS CATALOG, DOWNLOAD QUEUE AND INSTALLER RUN IN ITS OWN APP.");
 }
 
 static void draw_friends_page(void) {
@@ -863,14 +854,9 @@ static void update_touch(void) {
                 active_theme = slot;
                 save_theme_preference();
             }
-        } else if (active_category == 1 && homebrew_count > 0 &&
-                   y >= 216 && y < 444) {
-            int slot = (y - 216) / 38;
-            int first = homebrew_selected >= 6 ? homebrew_selected - 5 : 0;
-            int visible = homebrew_count - first;
-            if (visible > 6) visible = 6;
-            if (slot >= 0 && slot < visible)
-                homebrew_selected = first + slot;
+        } else if (active_category == 1 && x >= 72 && x <= 888 &&
+                   y >= 302 && y <= 390) {
+            launch_title_id("PSVAS1178");
         } else if (active_category == 0 && game_count > 0 && y >= CARD_Y && y < CARD_Y + CARD_H) {
             int first = selected >= CARD_COUNT ? selected - CARD_COUNT + 1 : 0;
             int slot = (x - CARD_X) / (CARD_W + CARD_GAP);
@@ -954,11 +940,7 @@ static void update_input(void) {
         return;
     }
     if (active_category == 1) {
-        if ((pressed & SCE_CTRL_DOWN) && homebrew_selected < homebrew_count - 1)
-            homebrew_selected++;
-        if ((pressed & SCE_CTRL_UP) && homebrew_selected > 0)
-            homebrew_selected--;
-        if (pressed & SCE_CTRL_CROSS) launch_selected_homebrew();
+        if (pressed & SCE_CTRL_CROSS) launch_title_id("PSVAS1178");
         return;
     }
     if (active_category == 4) {
