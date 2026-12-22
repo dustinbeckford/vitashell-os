@@ -97,6 +97,7 @@ static int quick_open;
 static int settings_open;
 static int settings_selected;
 static int settings_detail;
+static int display_show_art = 1;
 static int launch_error;
 static unsigned int previous_buttons;
 static int touch_was_down;
@@ -172,7 +173,7 @@ static void draw_header(void) {
 static void update_featured_art(void) {
     if (game_count <= 0 || selected < 0 || selected >= game_count) return;
     if (featured_art_index == selected) return;
-    if (featured_art) {
+    if (featured_art && display_show_art) {
         vita2d_free_texture(featured_art);
         featured_art = NULL;
     }
@@ -509,6 +510,21 @@ static void draw_settings_detail(void) {
                   "SAVE MANAGEMENT IS PLANNED FOR A FUTURE BUILD.");
         draw_text(72, 326, 0.45f, rgba(132, 169, 229, 255),
                   "NO SAVE DATA HAS BEEN MODIFIED.");
+    } else if (settings_selected == 2) {
+        draw_text(72, 270, 0.48f, rgba(169, 193, 232, 255),
+                  "HOME SCREEN PRESENTATION");
+        vita2d_draw_rectangle(72, 292, 816, 54,
+                              rgba(18, 27, 45, 255));
+        vita2d_draw_rectangle(72, 292, 4, 54,
+                              theme_presets[active_theme].accent);
+        draw_text(92, 326, 0.48f, rgba(240, 245, 255, 255),
+                  "FEATURED HERO ARTWORK");
+        draw_text(700, 326, 0.46f,
+                  display_show_art ? theme_presets[active_theme].accent
+                                   : rgba(150, 164, 190, 255),
+                  display_show_art ? "ON" : "OFF");
+        draw_text(72, 382, 0.40f, rgba(132, 169, 229, 255),
+                  "CROSS OR LEFT / RIGHT TO TOGGLE");
     } else {
         draw_text(72, 278, 0.58f, rgba(169, 193, 232, 255),
                   "THIS SETTINGS SECTION IS NOT IMPLEMENTED YET.");
@@ -689,6 +705,9 @@ static void update_input(void) {
             } else {
                 settings_detail = 1;
             }
+        } else if (settings_detail && settings_selected == 2 &&
+                   (pressed & (SCE_CTRL_CROSS | SCE_CTRL_LEFT | SCE_CTRL_RIGHT))) {
+            display_show_art = !display_show_art;
         }
         return;
     }
