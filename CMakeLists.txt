@@ -42,3 +42,13 @@ vita_create_vpk(vitashell-os.vpk ${VITA_TITLEID} eboot.bin
     VERSION ${VITA_VERSION}
     NAME "${VITA_APP_NAME}"
 )
+
+# Shell M0 is a separate user-mode taiHEN plugin target. It is deliberately
+# inert and does not modify or hook SceShell.
+add_executable(vitashell_shell_m0 src/shell_m0/main.c)
+target_compile_options(vitashell_shell_m0 PRIVATE -Wall -Wextra -O2)
+target_link_libraries(vitashell_shell_m0 SceLibKernel_stub)
+vita_create_self(vitashell-shell-m0.suprx vitashell_shell_m0
+    CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/src/shell_m0/vitashell_shell_m0.yml"
+    UNSAFE
+)
