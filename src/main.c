@@ -599,9 +599,12 @@ static void update_touch(void) {
                     media_detail = 1;
                 }
             }
-        } else if (active_category == 4 && y >= 210 && y < 430) {
-            int slot = (y - 210) / 64;
-            if (slot >= 0 && slot < THEME_COUNT) theme_selected = slot;
+        } else if (active_category == 4 && y >= 219 && y < 411) {
+            int slot = (y - 219) / 64;
+            if (slot >= 0 && slot < THEME_COUNT) {
+                theme_selected = slot;
+                active_theme = slot;
+            }
         } else if (active_category == 1 && homebrew_count > 0 &&
                    y >= 216 && y < 444) {
             int slot = (y - 216) / 38;
@@ -697,6 +700,15 @@ static void update_input(void) {
         if (pressed & SCE_CTRL_CROSS) launch_selected_homebrew();
         return;
     }
+    if (active_category == 4) {
+        if ((pressed & SCE_CTRL_DOWN) && theme_selected < THEME_COUNT - 1)
+            theme_selected++;
+        if ((pressed & SCE_CTRL_UP) && theme_selected > 0)
+            theme_selected--;
+        if (pressed & SCE_CTRL_CROSS)
+            active_theme = theme_selected;
+        return;
+    }
     if (active_category != 0) return;
 
     if (pressed & SCE_CTRL_RIGHT) {
@@ -762,6 +774,8 @@ int main(void) {
             draw_homebrew_page();
         } else if (active_category == 2) {
             draw_media_page();
+        } else if (active_category == 4) {
+            draw_theme_page();
         } else {
             draw_category_page();
         }
