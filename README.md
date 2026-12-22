@@ -60,6 +60,12 @@ cmake --build build --parallel
 
 Expected package: `vitashell-os.vpk`.
 
+## Store catalog on firmware 3.65
+
+The catalog refresh uses HTTPS with certificate checks on. Firmware 3.65 needs a TLS 1.2 add-on such as [iTLS-Enso](https://github.com/SKGleba/iTLS-Enso). If a refresh fails, the Store page shows the failing step and error code.
+
+To test the Store without a refresh, copy PSVitaAlive's [`catalog.json`](https://raw.githubusercontent.com/VegettoSan/PSVitaAlive/main/catalog.json) to `ux0:data/vitashell-os/catalog.json` before starting the app.
+
 ## Homebrew collection
 
 The Homebrew section intentionally uses a manual allowlist instead of guessing from title IDs or generic PARAM.SFO categories. Those metadata fields describe application/content types, not a guaranteed homebrew-versus-retail distinction.

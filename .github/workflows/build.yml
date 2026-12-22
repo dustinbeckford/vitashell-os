@@ -28,3 +28,24 @@ jobs:
           name: vitashell-os-vpk
           path: build/vitashell-os.vpk
           if-no-files-found: error
+
+  parser-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run catalog parser tests
+        run: |
+          gcc -g -O1 -Wall -fsanitize=address,undefined \
+            tests/test_catalog.c src/store/catalog.c -o test_catalog
+          ./test_catalog
+
+  inspect-vpk:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: vitashell-os-vpk
+      - name: Verify package contents
+        run: python3 tests/check_vpk.py vitashell-os.vpk

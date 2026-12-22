@@ -30,18 +30,22 @@ Target hardware: PS Vita PCH-1000 OLED, firmware 3.65 Enso.
 - SELECT retries refresh.
 - Workflow file was changed to include pushes to this feature branch.
 
-## Latest CI failure and fix
+## CI status
 
-The CI run for merge commit `a71841dddf8e23318145030ff220cdac5e2fc504` failed at the C compilation step, not during CMake configure or networking link.
+The compile errors fixed in `76fb87f` are resolved: CI passed for `76fb87f`, `85e842f`, `aa7c1f9`, `382a130` and `0b2a8fb`. Check the current head's run before reporting a build as green.
 
-Exact compiler errors:
-1. `src/main.c:813`: stray backslash from a literal `\\nstatic void draw_category_page`.
-2. `src/main.c:622`: multi-character constant from `'\\\\0'` instead of the C null character `'\\0'`.
+CI also runs `tests/test_catalog.c` (host parser tests) and `tests/check_vpk.py` (package contents, title ID and SELF header).
 
-Both source issues were corrected in commit `76fb87ff90684b9fb4d7eb6dfe6d99a3737a5630`.
-The workflow trigger was updated in commit `85e842f68ec9bc5c79dabd0b0f3916184bb94f97`.
+## Pre-hardware-test fixes
 
-Important: no successful CI run has yet been observed for these follow-up commits. Do not claim the build is fixed or green until a new workflow run completes and its artifact is checked.
+- Theme controls no longer run on the Account page. Theme Studio opens from Settings.
+- The System tab shows the system overview and plugin inventory (LEFT / RIGHT switches).
+- Settings rows open by touch; the hero-artwork toggle responds to CROSS.
+- Featured artwork waits for the GPU before its texture is freed.
+- `sceSslInit` is called before HTTPS use, and `SceSsl_stub` is linked.
+- A leftover `catalog.json.previous` no longer blocks refreshes; the loader restores it if the main cache is missing.
+- A failed refresh shows the failing step, SDK code and SSL detail on the Store page.
+- Stock 3.65 lacks TLS 1.2. HTTPS refresh is expected to need iTLS-Enso or an equivalent. Certificate checks stay on.
 
 ## Immediate next actions
 

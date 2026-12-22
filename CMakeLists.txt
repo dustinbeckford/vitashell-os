@@ -31,6 +31,7 @@ target_link_libraries(vitashell_os
     SceNetCtl_stub
     SceKernelThreadMgr_stub
     SceHttp_stub
+    SceSsl_stub
     SceDisplay_stub
     SceCtrl_stub
     SceTouch_stub
