@@ -28,8 +28,10 @@
 - [ ] Add media playback and image viewing after validating supported Vita media APIs
 - [ ] Implement Plugins, Themes and System section content
 - [ ] Add manual/automatic library refresh (including Homebrew allowlist reload)
-- [ ] Read landscape LiveArea artwork
-- [ ] Add a bounded artwork cache
+- [x] Resolve landscape LiveArea `bg0.png` / `pic0.png` artwork for the featured title
+- [x] Keep featured artwork aspect ratio and replace the prior texture on selection change
+- [ ] Validate artwork rendering and memory behavior on PCH-1000 with varied title assets
+- [ ] Add a broader bounded artwork cache for library thumbnails
 
 ## Stage 2: system integration research
 - [ ] Build an opt-in no-op taiHEN plugin for lifecycle observation only
