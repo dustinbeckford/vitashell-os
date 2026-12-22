@@ -71,6 +71,9 @@ static const char *nav_items[] = {
 static int selected;
 static int active_category;
 static int quick_open;
+static int settings_open;
+static int settings_selected;
+static int settings_detail;
 static int launch_error;
 static unsigned int previous_buttons;
 static int touch_was_down;
@@ -132,7 +135,15 @@ static void draw_header(void) {
         }
         x += widths[i] + 25;
     }
-    draw_text(784, 91, 0.43f, rgba(93, 126, 184, 255), "L / R  CHANGE");
+    draw_text(784, 91, 0.43f, rgba(93, 126, 184, 255), "L / R CHANGE");
+    /* Compact eight-spoke settings cog, drawn without relying on font glyphs. */
+    unsigned int cog = settings_open ? rgba(245, 248, 255, 255) : rgba(145, 174, 222, 255);
+    vita2d_draw_rectangle(900, 72, 4, 24, cog);
+    vita2d_draw_rectangle(890, 82, 24, 4, cog);
+    vita2d_draw_rectangle(893, 75, 18, 4, cog);
+    vita2d_draw_rectangle(893, 89, 18, 4, cog);
+    vita2d_draw_rectangle(897, 79, 10, 10, theme_presets[active_theme].background);
+    draw_text(858, 111, 0.30f, cog, "SETTINGS");
 }
 
 static void update_featured_art(void) {
@@ -423,6 +434,60 @@ static void draw_theme_page(void) {
               "THEME CHANGES ARE SESSION-ONLY IN THIS BUILD");
 }
 
+static void draw_settings_page(void) {
+    static const char *items[] = {
+        "THEMES", "SAVE MANAGER", "DISPLAY", "CONTROLS", "STORAGE", "SYSTEM"
+    };
+    static const char *descriptions[] = {
+        "Choose the dashboard appearance. XMB style is planned.",
+        "Save data tools and backup workflows. Coming soon.",
+        "Screen layout and visual preferences. Coming soon.",
+        "Button mapping and navigation preferences. Coming soon.",
+        "Review memory card usage. Coming soon.",
+        "VitaShell OS version and system information."
+    };
+    vita2d_draw_rectangle(40, 119, 880, 348, theme_presets[active_theme].panel);
+    vita2d_draw_rectangle(40, 119, 4, 348, theme_presets[active_theme].accent);
+    draw_text(72, 160, 0.55f, theme_presets[active_theme].accent,
+              "VITASHELL OS  /  SETTINGS");
+    draw_text(72, 204, 0.95f, rgba(250, 252, 255, 255), "CONSOLE SETTINGS");
+    for (int i = 0; i < 6; ++i) {
+        int y = 238 + i * 37;
+        int active = i == settings_selected;
+        vita2d_draw_rectangle(72, y - 22, 816, 31,
+            active ? theme_presets[active_theme].card : rgba(18, 27, 45, 255));
+        vita2d_draw_rectangle(72, y - 22, 4, 31,
+            active ? theme_presets[active_theme].accent : theme_presets[active_theme].accent_soft);
+        draw_text(92, y, 0.46f, rgba(240, 245, 255, 255), items[i]);
+        if (active)
+            draw_text(690, y, 0.39f, rgba(160, 184, 222, 255), descriptions[i]);
+    }
+    draw_text(72, 474, 0.42f, rgba(132, 169, 229, 255),
+              "UP / DOWN SELECT    CROSS OPEN    CIRCLE BACK");
+}
+
+static void draw_settings_detail(void) {
+    static const char *titles[] = {
+        "THEMES", "SAVE MANAGER", "DISPLAY", "CONTROLS", "STORAGE", "SYSTEM"
+    };
+    vita2d_draw_rectangle(40, 119, 880, 348, theme_presets[active_theme].panel);
+    vita2d_draw_rectangle(40, 119, 4, 348, theme_presets[active_theme].accent);
+    draw_text(72, 160, 0.55f, theme_presets[active_theme].accent,
+              "VITASHELL OS  /  SETTINGS");
+    draw_text(72, 218, 1.0f, rgba(250, 252, 255, 255), titles[settings_selected]);
+    if (settings_selected == 1) {
+        draw_text(72, 278, 0.58f, rgba(169, 193, 232, 255),
+                  "SAVE MANAGEMENT IS PLANNED FOR A FUTURE BUILD.");
+        draw_text(72, 326, 0.45f, rgba(132, 169, 229, 255),
+                  "NO SAVE DATA HAS BEEN MODIFIED.");
+    } else {
+        draw_text(72, 278, 0.58f, rgba(169, 193, 232, 255),
+                  "THIS SETTINGS SECTION IS NOT IMPLEMENTED YET.");
+    }
+    draw_text(72, 450, 0.43f, rgba(132, 169, 229, 255),
+              "CIRCLE BACK TO SETTINGS");
+}
+
 static void draw_category_page(void) {
     static const char *headings[] = {
         "YOUR GAME LIBRARY", "HOMEBREW COLLECTION", "MEDIA CENTER",
@@ -494,8 +559,14 @@ static void update_touch(void) {
         int x = clamp_int((touch.report[0].x * SCREEN_W) / 1920, 0, SCREEN_W - 1);
         int y = clamp_int((touch.report[0].y * SCREEN_H) / 1088, 0, SCREEN_H - 1);
 
-        if (quick_open) {
+        if (settings_open) {
+            if (x < 40 || x > 920 || y < 119 || y > 467) settings_open = 0;
+            else if (y >= 216 && y < 438) settings_selected = clamp_int((y - 216) / 37, 0, 5);
+        } else if (quick_open) {
             if (x < 592 || y > 482) quick_open = 0;
+        } else if (y >= 70 && y <= 108 && x >= 860) {
+            settings_open = 1;
+            settings_detail = 0;
         } else if (y >= 70 && y <= 108 && x >= 48 && x <= 850) {
             static const int widths[] = {66, 112, 76, 90, 76, 76};
             int nav_x = 48;
@@ -564,8 +635,30 @@ static void update_input(void) {
 
     if (pressed & SCE_CTRL_TRIANGLE) quick_open = !quick_open;
     if (pressed & SCE_CTRL_START) quick_open = !quick_open;
-    if (pressed & SCE_CTRL_CIRCLE) quick_open = 0;
+    if (pressed & SCE_CTRL_CIRCLE) {
+        if (settings_open && settings_detail) settings_detail = 0;
+        else settings_open = 0;
+        quick_open = 0;
+    }
     if (quick_open) return;
+    if (pressed & SCE_CTRL_SQUARE) {
+        settings_open = !settings_open;
+        settings_detail = 0;
+    }
+    if (settings_open) {
+        if ((pressed & SCE_CTRL_DOWN) && settings_selected < 5) settings_selected++;
+        if ((pressed & SCE_CTRL_UP) && settings_selected > 0) settings_selected--;
+        if (pressed & SCE_CTRL_CROSS) {
+            if (settings_selected == 0) {
+                active_category = 4;
+                theme_selected = active_theme;
+                settings_open = 0;
+            } else {
+                settings_detail = 1;
+            }
+        }
+        return;
+    }
 
     if (pressed & SCE_CTRL_RTRIGGER) change_category(1);
     if (pressed & SCE_CTRL_LTRIGGER) change_category(-1);
@@ -653,7 +746,10 @@ int main(void) {
         vita2d_start_drawing();
         draw_background();
         draw_header();
-        if (active_category == 0) {
+        if (settings_open) {
+            if (settings_detail) draw_settings_detail();
+            else draw_settings_page();
+        } else if (active_category == 0) {
             draw_hero();
             draw_library();
         } else if (active_category == 1) {
