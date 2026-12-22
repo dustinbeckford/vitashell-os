@@ -194,8 +194,13 @@ static void draw_bottom_widgets(void) {
     draw_text(372, 533, 0.40f, rgba(176, 193, 222, 255), "--");
     draw_text(520, 533, 0.40f, rgba(110, 142, 194, 255), "STORAGE");
     draw_text(596, 533, 0.40f, rgba(176, 193, 222, 255), "VITA MEMORY");
-    draw_text(790, 533, 0.40f, rgba(110, 142, 194, 255),
-              "D-PAD  MOVE   X  SELECT");
+    if (active_category == 0) {
+        draw_text(790, 533, 0.40f, rgba(110, 142, 194, 255),
+                  "D-PAD MOVE   X LAUNCH");
+    } else {
+        draw_text(790, 533, 0.40f, rgba(110, 142, 194, 255),
+                  "L / R CHANGE SECTION");
+    }
     if (launch_error < 0) {
         char error_text[32];
         snprintf(error_text, sizeof(error_text), "ERR %08X",
