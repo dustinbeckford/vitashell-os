@@ -33,6 +33,32 @@ static int add_token(JsonParser *p, JsonType type, int parent, size_t start) {
     g_tokens[i].next = i + 1;
     return i;
 }
+static int valid_json_number(const char *s, size_t n) {
+    size_t i = 0;
+    if (i < n && s[i] == '-') i++;
+    if (i >= n) return 0;
+    if (s[i] == '0') {
+        i++;
+        if (i < n && isdigit((unsigned char)s[i])) return 0;
+    } else {
+        if (s[i] < '1' || s[i] > '9') return 0;
+        while (i < n && isdigit((unsigned char)s[i])) i++;
+    }
+    if (i < n && s[i] == '.') {
+        i++;
+        size_t digits = i;
+        while (i < n && isdigit((unsigned char)s[i])) i++;
+        if (i == digits) return 0;
+    }
+    if (i < n && (s[i] == 'e' || s[i] == 'E')) {
+        i++;
+        if (i < n && (s[i] == '+' || s[i] == '-')) i++;
+        size_t digits = i;
+        while (i < n && isdigit((unsigned char)s[i])) i++;
+        if (i == digits) return 0;
+    }
+    return i == n;
+}
 static int parse_value(JsonParser *p, int parent, int depth);
 static int parse_string(JsonParser *p, int parent) {
     if (p->pos >= p->length || p->src[p->pos] != '"') return -1;
@@ -106,14 +132,7 @@ static int parse_value(JsonParser *p, int parent, int depth) {
     int literal = (n == 4 && memcmp(p->src + start, "true", 4) == 0) ||
                   (n == 5 && memcmp(p->src + start, "false", 5) == 0) ||
                   (n == 4 && memcmp(p->src + start, "null", 4) == 0);
-    if (!literal) {
-        char number[48];
-        if (n == 0 || n >= sizeof(number)) return -1;
-        memcpy(number, p->src + start, n); number[n] = '\0';
-        char *end = NULL;
-        (void)strtod(number, &end);
-        if (!end || end != number + n) return -1;
-    }
+    if (!literal && !valid_json_number(p->src + start, n)) return -1;
     int t = add_token(p, JT_PRIMITIVE, parent, start);
     if (t < 0) return -1;
     g_tokens[t].end = p->pos; return t;
