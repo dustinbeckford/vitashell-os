@@ -1,0 +1,48 @@
+# Native PSVitaAlive Store integration
+
+## Goal
+Provide a native Store tab inside VitaShell OS. Users should not need to install PSVitaAlive as a second application. VitaShell OS will consume public catalog data and render its own PS5-inspired catalog UI.
+
+## Upstream catalog endpoints
+- https://raw.githubusercontent.com/VegettoSan/PSVitaAlive/main/catalog.json — Homebrew
+- https://raw.githubusercontent.com/VegettoSan/PSVitaAlive/main/catalog_psvita_games.json — PS Vita
+- https://raw.githubusercontent.com/VegettoSan/PSVitaAlive/main/catalog_psp_games.json — PSP
+- https://raw.githubusercontent.com/VegettoSan/PSVitaAlive/main/catalog_ps1_games.json — PS1
+- https://raw.githubusercontent.com/VegettoSan/PSVitaAlive/main/categories.json — categories
+
+Start with Homebrew only. Other catalogs are separate milestones and require additional distribution-rights review.
+
+## Architecture
+1. A worker thread downloads the selected catalog with bounded response size and connection/transfer timeouts.
+2. Download to a temporary file, validate JSON structure and minimum expected fields, then atomically promote it to cache.
+3. Keep the last known-good cache if network refresh fails.
+4. Parse only fields needed by Store UI; avoid duplicate full JSON documents and decoded record arrays in memory.
+5. Fetch artwork on demand into a bounded cache. Validate image type and dimensions before texture creation.
+6. Keep network and filesystem work out of the render/input loop.
+
+## Catalog UI
+- Homebrew catalog list with search and category filters.
+- Product details with title, author, description, version, artwork and source attribution where available.
+- Loading, offline-cache, empty, retry and malformed-record states.
+- D-pad and touchscreen navigation.
+
+## Download and installation
+Catalog metadata is not permission to redistribute a binary. Each download source must be evaluated under its own terms.
+- Do not use PSVitaAlive Cloudflare R2 URLs (including downloads.vegettosandev.com) unless the maintainer grants explicit written permission for this downstream app.
+- Prefer independent developer-hosted, GitHub or Internet Archive links only where file rights and host terms allow the intended use.
+- Do not scrape, proxy or mirror restricted files to evade the hosting restriction.
+- Add a queue only after source eligibility is established.
+- Use temporary downloads, size/free-space preflight, integrity checks, cancellation and cleanup.
+- Validate VPK structure before promotion.
+- ZIP extraction must reject absolute paths, parent traversal and unsafe symlinks, and enforce extraction limits.
+- Never overwrite installed title data without a supported update/install path and user confirmation.
+
+## Licensing and attribution
+The PSVitaAlive software repository is MIT-licensed. Catalog content is not uniformly MIT-licensed: historical material remains CC0, qualifying new original catalog contributions are offered under CC BY 4.0, and generated catalogs can include independent third-party material. Commercial catalog data and third-party binaries are outside the new catalog-curation license grant.
+
+Include appropriate PSVitaAlive attribution and a CC BY 4.0 link for material actually reused under that license. Preserve upstream author and source attribution. Do not imply PSVitaAlive endorsement.
+
+Reference: https://github.com/VegettoSan/PSVitaAlive/blob/main/CATALOG_LICENSE.md
+
+## Current status
+This document records the reviewed integration design and constraints. It does not claim native HTTP, catalog parsing, artwork caching, downloads or installation are implemented. The separate-app launch remains a temporary fallback until the native path is complete and tested.
