@@ -241,10 +241,10 @@ int vshl_store_catalog_parse(const char *json, size_t length,
             return -2;
 
         size_t end = pos;
-        while (begin < end && (json[begin] == ' ' || json[begin] == '\${ch}' ||
-               json[begin] == '\${ch}' || json[begin] == '\${ch}')) begin++;
-        while (end > begin && (json[end - 1] == ' ' || json[end - 1] == '\${ch}' ||
-               json[end - 1] == '\${ch}' || json[end - 1] == '\${ch}')) end--;
+        while (begin < end && (json[begin] == ' ' || json[begin] == '\n' ||
+               json[begin] == '\r' || json[begin] == '\t')) begin++;
+        while (end > begin && (json[end - 1] == ' ' || json[end - 1] == '\n' ||
+               json[end - 1] == '\r' || json[end - 1] == '\t')) end--;
 
         if (begin < end && json[begin] == '{') {
             VshlStoreItem item;
