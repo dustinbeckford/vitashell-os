@@ -581,7 +581,26 @@ static void launch_title_id(const char *title_id) {
     if (!title_id || !title_id[0]) return;
     char uri[64];
     snprintf(uri, sizeof(uri), "psgm:play?titleid=%s", title_id);
-    launch_error = sceAppMgrLaunchAppByUri(0x20000, uri);
+
+    /*
+     * Request a direct title launch without activating its LiveArea.
+     * The URI2 launch flags are distinct from the legacy URI API flags.
+     */
+    SceAppMgrLaunchAppByUri2Param param;
+    SceAppMgrLaunchAppByUri2Opt opt;
+    memset(&param, 0, sizeof(param));
+    memset(&opt, 0, sizeof(opt));
+    param.size = sizeof(param);
+    param.flags = SCE_APPMGR_LAUNCH_FLAG_LIVEAREA_OFF;
+    param.app_launch_callback_id = -1;
+    param.get_param_callback_id = -1;
+    param.parent_app_id = -1;
+
+    launch_error = _sceAppMgrLaunchAppByUri2(uri, &param, &opt);
+    if (launch_error < 0) {
+        /* Keep the known-good direct URI launch as a compatibility fallback. */
+        launch_error = sceAppMgrLaunchAppByUri(0x20000, uri);
+    }
 }
 
 static void launch_selected_title(void) {
