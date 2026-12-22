@@ -45,7 +45,7 @@ Include appropriate PSVitaAlive attribution and a CC BY 4.0 link for material ac
 Reference: https://github.com/VegettoSan/PSVitaAlive/blob/main/CATALOG_LICENSE.md
 
 ## Current status
-This document records the reviewed integration design and constraints. It does not claim native HTTP, catalog parsing, artwork caching, downloads or installation are implemented. The separate-app launch remains a temporary fallback until the native path is complete and tested.
+This document records the reviewed integration design and constraints. It does not claim native HTTP, catalog parsing, artwork caching, downloads or installation are implemented. The Store page now stays inside VitaShell OS and exposes native catalog-section navigation. The old PSVAS1178 launch handoff has been removed from the Store input and touch paths. Catalog networking and rendering of live entries are not connected yet; the Store explicitly reports that state rather than launching another application.
 
 ## Current Homebrew schema contract
 
@@ -98,3 +98,18 @@ This is parser groundwork, not a complete Store. It currently:
 - does not establish download permission or install binaries.
 
 The fixed token arena may reject a full upstream catalog if it contains more than 32,768 JSON tokens. Before wiring the live endpoint, benchmark the current feed and replace the whole-document token table with a streaming/record-at-a-time parser if needed. The 4 MiB byte cap and token cap must be checked against the live catalog before claiming compatibility.
+
+
+## Unified-interface implementation update
+
+- The Store is now a first-party VitaShell OS page with integrated Featured, Homebrew, Vita, PSP and PS1 section navigation.
+- Removed the Store's external PSVAS1178 launch action from controller and touch input.
+- No separate PSVitaAlive process is launched by the Store.
+- The catalog parser's 32,768-token arena is static rather than a large local stack allocation. This avoids placing roughly 512 KiB on the Vita main thread stack. The parser is single-instance and non-reentrant; invocations must be serialized.
+- Added the fixed-width integer header required by its token representation.
+
+The current upstream client has advanced well beyond the original compact catalog parser: its README describes four catalog families, on-demand image caching, a download queue, VPK/ZIP installation, and account/community functionality. Reuse should be evaluated module by module rather than copying the whole app or duplicating its renderer. The upstream client's C++ modules and dependencies are not yet linked into this C application.
+
+Reference implementation: https://github.com/VegettoSan/PSVitaAlive/tree/main/Client%20PSVitaAlive
+
+**Not yet implemented:** HTTP transport, background catalog refresh, live catalog parsing into the Store UI, artwork loading, download queue, installation pipeline, account/community integration. No Vita hardware test has been performed for this change.
