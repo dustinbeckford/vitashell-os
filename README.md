@@ -7,6 +7,11 @@ A PS5-inspired dashboard prototype for the PS Vita OLED (PCH-1000), firmware 3.6
 
 ## Current features
 
+- PS5-inspired top navigation: Games, Store, Friends, Media, Account and System.
+- Dedicated Settings cog in the upper-right corner.
+- Dynamic installed-title carousel and featured hero using each title's installed LiveArea artwork and icon assets.
+- Store, Friends and Account/Trophies page layouts are present as honest UI scaffolds. Store networking, friends presence/messaging and trophy synchronization are not connected yet.
+
 - 960×544 dashboard layout with a featured-title panel.
 - Six-card scrolling viewport for up to 64 discovered titles.
 - Read-only scan of `ux0:app/` and bounds-checked extraction of `TITLE` from `sce_sys/param.sfo`.
@@ -15,10 +20,16 @@ A PS5-inspired dashboard prototype for the PS Vita OLED (PCH-1000), firmware 3.6
 - Uses installed LiveArea `bg0.png` artwork (or `pic0.png`) in the featured game panel when available.
 - D-pad navigation plus front touchscreen selection and featured-title launch request.
 - Live clock, battery percentage and visual quick panel.
-- Working six-section navigation using L/R shoulder buttons and touchscreen header selection.
+- Six-section navigation using L/R shoulder buttons and touchscreen header selection.
 - Homebrew collection populated from an explicit title-ID allowlist, with D-pad navigation and AppMgr launch requests; no unreliable title-ID guessing.
 - Read-only Media Center browser for supported music, video and picture files in the standard `ux0:` media folders.
 - Title launch requests through the documented AppMgr URI interface, with visible error reporting.
+
+## Dashboard redesign status
+
+The current redesign adds dedicated Store, Friends and Account/Trophies views and moves Media to its own top-level tab. The Store page surfaces the existing allowlisted homebrew collection and clearly labels the online catalog as not yet connected. Friends and Account pages are intentionally empty-state scaffolds until compatible services and verified Vita trophy APIs are established.
+
+The selected-game hero continues to load the installed title's LiveArea background artwork when available, with its installed icon used as the title tile. Launch requests still use the existing AppMgr URI path. A fully animated launch handoff and guaranteed return-to-dashboard behavior require device validation and are not claimed as complete.
 
 ## Hardware validation
 
