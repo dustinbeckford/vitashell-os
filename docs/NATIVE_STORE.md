@@ -46,3 +46,41 @@ Reference: https://github.com/VegettoSan/PSVitaAlive/blob/main/CATALOG_LICENSE.m
 
 ## Current status
 This document records the reviewed integration design and constraints. It does not claim native HTTP, catalog parsing, artwork caching, downloads or installation are implemented. The separate-app launch remains a temporary fallback until the native path is complete and tested.
+
+## Current Homebrew schema contract
+
+The current upstream Homebrew records use compact V2 keys. Do not assume the older readable V1 property names are present in the published JSON. The upstream schema mapping is maintained in `scripts/catalog_schema_v2.py`; this project should consume the compact names directly and tolerate absent optional fields.
+
+| Meaning | V2 key | Handling |
+|---|---|---|
+| Stable catalog ID | `id` | Required identity |
+| Title ID | `tid` | Optional |
+| Display name | `n` | Required for display |
+| Short description | `d` | Optional |
+| Long description | `ld` | Optional |
+| Author IDs | `aids` | Optional array |
+| Category ID | `cid` | Optional |
+| Subcategory IDs | `sids` | Optional array |
+| Version | `v` | Optional |
+| Version date | `vd` | Optional |
+| Icon URL | `ic` | Optional HTTP(S) URL |
+| Screenshots | `ss` | Optional array of HTTP(S) URLs |
+| Links | `l` | Optional array; inspect link type |
+| Record status | `st` | Optional |
+
+A primary Homebrew VPK link is represented by a link object with `t: "Download"`, `n: "VPK"`, `u: <URL>`, and optionally `rec: true`. Do not assume the first link is installable. Ignore all non-HTTP(S) URLs and never treat an informational link as a binary download.
+
+A representative current V2 record is available at:
+https://raw.githubusercontent.com/VegettoSan/PSVitaAlive/main/apps/2048-vita.json
+
+The published `catalog.json` is generated from canonical records. Never scrape or depend on the source `apps/` directory as the live catalog API.
+
+### Parser safety rules
+
+- Bound the catalog byte size before parsing.
+- Bound item count, string length, link count and screenshot count.
+- Skip malformed individual records without invalidating otherwise valid catalog data.
+- Reject duplicate stable IDs or deterministically retain the first valid occurrence.
+- Treat every remote field as untrusted display data; sanitize control characters before drawing.
+- Store source URLs exactly as supplied after validating scheme and length.
+- Keep author/category metadata optional so a missing secondary endpoint does not make the catalog unusable.
