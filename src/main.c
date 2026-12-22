@@ -522,7 +522,10 @@ static void update_touch(void) {
                     media_detail = 1;
                 }
             }
-        } else if (active_category == 4 && y >= 210 && y < 430) {\n            int slot = (y - 210) / 64;\n            if (slot >= 0 && slot < THEME_COUNT) theme_selected = slot;\n        } else if (active_category == 1 && homebrew_count > 0 &&
+        } else if (active_category == 4 && y >= 210 && y < 430) {
+            int slot = (y - 210) / 64;
+            if (slot >= 0 && slot < THEME_COUNT) theme_selected = slot;
+        } else if (active_category == 1 && homebrew_count > 0 &&
                    y >= 216 && y < 444) {
             int slot = (y - 216) / 38;
             int first = homebrew_selected >= 6 ? homebrew_selected - 5 : 0;
