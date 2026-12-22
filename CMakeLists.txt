@@ -48,7 +48,11 @@ vita_create_vpk(vitashell-os.vpk ${VITA_TITLEID} eboot.bin
 add_executable(vitashell_shell_m0 src/shell_m0/main.c)
 target_compile_options(vitashell_shell_m0 PRIVATE -Wall -Wextra -O2)
 target_link_options(vitashell_shell_m0 PRIVATE -nostartfiles)
-target_link_libraries(vitashell_shell_m0 SceLibKernel_stub)
+target_link_libraries(vitashell_shell_m0
+    -Wl,--no-as-needed
+    SceLibKernel_stub
+    -Wl,--as-needed
+)
 vita_create_self(vitashell-shell-m0.suprx vitashell_shell_m0
     CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/src/shell_m0/vitashell_shell_m0.yml"
     UNSAFE
