@@ -693,21 +693,46 @@ static void draw_system_page(void) {
 }
 
 
+static int store_section;
+static const char *store_sections[] = {
+    "FEATURED", "HOMEBREW", "VITA", "PSP", "PS1"
+};
+
 static void draw_store_page(void) {
     vita2d_draw_rectangle(40, 119, 880, 348, theme_presets[active_theme].panel);
     vita2d_draw_rectangle(40, 119, 4, 348, theme_presets[active_theme].accent);
-    draw_text(72, 160, 0.55f, theme_presets[active_theme].accent, "VITASHELL OS  /  STORE");
-    draw_text(72, 211, 1.0f, rgba(250, 252, 255, 255), "PSVITAALIVE STORE");
-    draw_text(72, 250, 0.48f, rgba(169, 193, 232, 255),
-              "HOMEbrew  /  PS VITA  /  PSP  /  PS1 CATALOGS");
-    vita2d_draw_rectangle(72, 280, 816, 1, rgba(72, 104, 157, 100));
-    vita2d_draw_rectangle(72, 302, 816, 88, rgba(22, 48, 85, 255));
-    vita2d_draw_rectangle(72, 302, 4, 88, theme_presets[active_theme].accent);
-    draw_text(96, 338, 0.68f, rgba(250, 252, 255, 255), "OPEN PSVITAALIVE");
-    draw_text(96, 365, 0.40f, rgba(169, 193, 232, 255),
-              "PRESS X OR TAP HERE  /  TITLE ID: PSVAS1178");
-    draw_text(72, 432, 0.40f, rgba(132, 169, 229, 255),
-              "INSTALL PSVITAALIVE FIRST. ITS CATALOG, DOWNLOAD QUEUE AND INSTALLER RUN IN ITS OWN APP.");
+    draw_text(72, 157, 0.52f, theme_presets[active_theme].accent,
+              "VITASHELL OS  /  INTEGRATED STORE");
+    draw_text(72, 202, 0.94f, rgba(250, 252, 255, 255),
+              "PSVITAALIVE");
+    draw_text(72, 230, 0.42f, rgba(169, 193, 232, 255),
+              "ONE STORE. ONE LIBRARY. ONE VITASHELL OS EXPERIENCE.");
+    int x = 72;
+    for (int i = 0; i < 5; ++i) {
+        int width = (i == 0) ? 116 : 104;
+        unsigned int fill = i == store_section
+            ? rgba(38, 83, 145, 255) : rgba(15, 31, 56, 255);
+        vita2d_draw_rectangle(x, 250, width, 32, fill);
+        if (i == store_section)
+            vita2d_draw_rectangle(x, 250, 3, 32,
+                                  theme_presets[active_theme].accent);
+        draw_text(x + 10, 271, 0.36f,
+                  i == store_section ? rgba(255,255,255,255)
+                                     : rgba(153,178,216,255),
+                  store_sections[i]);
+        x += width + 8;
+    }
+    vita2d_draw_rectangle(72, 298, 816, 1, rgba(72, 104, 157, 100));
+    vita2d_draw_rectangle(72, 316, 816, 104, rgba(12, 26, 48, 255));
+    vita2d_draw_rectangle(72, 316, 4, 104, theme_presets[active_theme].accent);
+    draw_text(96, 352, 0.62f, rgba(250, 252, 255, 255),
+              store_sections[store_section]);
+    draw_text(96, 379, 0.40f, rgba(169, 193, 232, 255),
+              "NATIVE CATALOG VIEW");
+    draw_text(96, 400, 0.37f, rgba(132, 169, 229, 255),
+              "CATALOG NETWORK + LIVE DATA ADAPTER NOT CONNECTED YET");
+    draw_text(72, 449, 0.38f, rgba(132, 169, 229, 255),
+              "LEFT / RIGHT  CHANGE CATALOG     TRIANGLE  CONTROL CENTER");
 }
 
 static void draw_friends_page(void) {
@@ -854,9 +879,6 @@ static void update_touch(void) {
                 active_theme = slot;
                 save_theme_preference();
             }
-        } else if (active_category == 1 && x >= 72 && x <= 888 &&
-                   y >= 302 && y <= 390) {
-            launch_title_id("PSVAS1178");
         } else if (active_category == 0 && game_count > 0 && y >= CARD_Y && y < CARD_Y + CARD_H) {
             int first = selected >= CARD_COUNT ? selected - CARD_COUNT + 1 : 0;
             int slot = (x - CARD_X) / (CARD_W + CARD_GAP);
@@ -940,7 +962,8 @@ static void update_input(void) {
         return;
     }
     if (active_category == 1) {
-        if (pressed & SCE_CTRL_CROSS) launch_title_id("PSVAS1178");
+        if (pressed & SCE_CTRL_RIGHT) store_section = (store_section + 1) % 5;
+        if (pressed & SCE_CTRL_LEFT) store_section = (store_section + 4) % 5;
         return;
     }
     if (active_category == 4) {
