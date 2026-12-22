@@ -8,6 +8,7 @@
 #include <psp2/kernel/processmgr.h>
 #include <vita2d.h>
 #include "content/library.h"
+#include "content/media.h"
 
 #define SCREEN_W 960
 #define SCREEN_H 544
@@ -32,6 +33,11 @@ static VshlTitle homebrew_titles[TITLE_CAPACITY];
 static int game_count;
 static int homebrew_count;
 static int homebrew_selected;
+static VshlMediaFile media_files[VSHL_MEDIA_MAX_FILES];
+static int media_count;
+static int media_kind;
+static int media_selected;
+static int media_detail;
 static const unsigned int card_colors[CARD_COUNT] = {
     0xFF315FCB, 0xFF6B4B39, 0xFF263F62,
     0xFF357D79, 0xFF9B343A, 0xFF4C5472
@@ -278,6 +284,68 @@ static void draw_homebrew_page(void) {
               "UP / DOWN MOVE     CROSS LAUNCH");
 }
 
+static void refresh_media_list(void) {
+    media_count = vshl_media_scan((VshlMediaKind)media_kind,
+                                  media_files, VSHL_MEDIA_MAX_FILES);
+    if (media_selected >= media_count) media_selected = media_count > 0 ? media_count - 1 : 0;
+    media_detail = 0;
+}
+
+static void draw_media_page(void) {
+    static const char *labels[] = {"MUSIC", "VIDEO", "PICTURES"};
+    static const char *folders[] = {"ux0:music/", "ux0:video/", "ux0:picture/"};
+    vita2d_draw_rectangle(40, 119, 880, 348, rgba(13, 29, 58, 255));
+    vita2d_draw_rectangle(40, 119, 4, 348, rgba(61, 137, 255, 255));
+    draw_text(72, 160, 0.55f, rgba(100, 164, 255, 255),
+              "VITASHELL OS  /  MEDIA CENTER");
+    int tab_x[] = {72, 230, 388};
+    for (int i = 0; i < 3; ++i) {
+        unsigned int color = i == media_kind
+            ? rgba(245, 248, 255, 255) : rgba(125, 153, 199, 255);
+        vita2d_draw_rectangle(tab_x[i], 181, 136, 3,
+            i == media_kind ? rgba(65, 143, 255, 255) : rgba(43, 65, 101, 255));
+        draw_text(tab_x[i], 171, 0.47f, color, labels[i]);
+    }
+    draw_text(72, 214, 0.39f, rgba(126, 157, 208, 255), folders[media_kind]);
+
+    if (media_count <= 0) {
+        draw_text(72, 278, 0.62f, rgba(230, 238, 252, 255),
+                  "NO SUPPORTED MEDIA FILES FOUND");
+        draw_text(72, 316, 0.46f, rgba(145, 174, 222, 255),
+                  "ADD FILES TO THE FOLDER SHOWN ABOVE.");
+        draw_text(72, 365, 0.43f, rgba(120, 151, 202, 255),
+                  "SUPPORTED FILES ARE FILTERED BY TYPE.");
+    } else {
+        int first = media_selected >= 6 ? media_selected - 5 : 0;
+        int visible = media_count - first;
+        if (visible > 6) visible = 6;
+        for (int slot = 0; slot < visible; ++slot) {
+            int index = first + slot;
+            int y = 252 + slot * 34;
+            unsigned int panel = index == media_selected
+                ? rgba(31, 65, 111, 255) : rgba(18, 36, 64, 255);
+            vita2d_draw_rectangle(72, y - 21, 816, 29, panel);
+            vita2d_draw_rectangle(72, y - 21, 3, 29,
+                index == media_selected
+                    ? rgba(65, 143, 255, 255) : rgba(54, 82, 126, 255));
+            draw_text(88, y, 0.43f, rgba(240, 245, 255, 255),
+                      media_files[index].name);
+        }
+        char count_text[24];
+        snprintf(count_text, sizeof(count_text), "%d / %d",
+                 media_selected + 1, media_count);
+        draw_text(820, 214, 0.40f, rgba(132, 169, 229, 255), count_text);
+    }
+
+    if (media_detail && media_count > 0) {
+        vita2d_draw_rectangle(72, 440, 816, 26, rgba(8, 17, 34, 255));
+        draw_text(84, 458, 0.37f, rgba(170, 197, 239, 255),
+                  media_files[media_selected].path);
+    }
+    draw_text(72, 488, 0.39f, rgba(132, 169, 229, 255),
+              "LEFT / RIGHT TYPE   UP / DOWN SELECT   CROSS DETAILS");
+}
+
 static void draw_category_page(void) {
     static const char *headings[] = {
         "YOUR GAME LIBRARY", "HOMEBREW COLLECTION", "MEDIA CENTER",
@@ -361,6 +429,22 @@ static void update_touch(void) {
                 }
                 nav_x += widths[i] + 25;
             }
+        } else if (active_category == 2) {
+            if (y >= 154 && y <= 192) {
+                if (x >= 72 && x < 208) media_kind = 0;
+                else if (x >= 230 && x < 366) media_kind = 1;
+                else if (x >= 388 && x < 524) media_kind = 2;
+                refresh_media_list();
+            } else if (media_count > 0 && y >= 231 && y < 435) {
+                int slot = (y - 231) / 34;
+                int first = media_selected >= 6 ? media_selected - 5 : 0;
+                int visible = media_count - first;
+                if (visible > 6) visible = 6;
+                if (slot >= 0 && slot < visible) {
+                    media_selected = first + slot;
+                    media_detail = 1;
+                }
+            }
         } else if (active_category == 1 && homebrew_count > 0 &&
                    y >= 216 && y < 444) {
             int slot = (y - 216) / 38;
@@ -404,6 +488,27 @@ static void update_input(void) {
 
     if (pressed & SCE_CTRL_RTRIGGER) change_category(1);
     if (pressed & SCE_CTRL_LTRIGGER) change_category(-1);
+    if (active_category == 2) {
+        if (pressed & SCE_CTRL_LEFT) {
+            media_kind = (media_kind + 2) % 3;
+            refresh_media_list();
+        }
+        if (pressed & SCE_CTRL_RIGHT) {
+            media_kind = (media_kind + 1) % 3;
+            refresh_media_list();
+        }
+        if ((pressed & SCE_CTRL_DOWN) && media_selected < media_count - 1) {
+            media_selected++;
+            media_detail = 0;
+        }
+        if ((pressed & SCE_CTRL_UP) && media_selected > 0) {
+            media_selected--;
+            media_detail = 0;
+        }
+        if ((pressed & SCE_CTRL_CROSS) && media_count > 0)
+            media_detail = !media_detail;
+        return;
+    }
     if (active_category == 1) {
         if ((pressed & SCE_CTRL_DOWN) && homebrew_selected < homebrew_count - 1)
             homebrew_selected++;
@@ -429,6 +534,7 @@ int main(void) {
     memset(games, 0, sizeof(games));
     game_count = vshl_library_scan(installed_titles, TITLE_CAPACITY);
     homebrew_count = vshl_homebrew_scan(homebrew_titles, TITLE_CAPACITY);
+    refresh_media_list();
     for (int i = 0; i < game_count; ++i) {
         games[i].title = installed_titles[i].title;
         games[i].title_id = installed_titles[i].title_id;
@@ -464,6 +570,8 @@ int main(void) {
             draw_library();
         } else if (active_category == 1) {
             draw_homebrew_page();
+        } else if (active_category == 2) {
+            draw_media_page();
         } else {
             draw_category_page();
         }
