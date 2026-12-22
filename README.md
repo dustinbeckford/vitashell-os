@@ -16,6 +16,7 @@ A PS5-inspired dashboard prototype for the PS Vita OLED (PCH-1000), firmware 3.6
 - Live clock, battery percentage and visual quick panel.
 - Working six-section navigation using L/R shoulder buttons and touchscreen header selection.
 - Homebrew collection populated from an explicit title-ID allowlist, with D-pad navigation and AppMgr launch requests; no unreliable title-ID guessing.
+- Read-only Media Center browser for supported music, video and picture files in the standard `ux0:` media folders.
 - Title launch requests through the documented AppMgr URI interface, with visible error reporting.
 
 ## Hardware validation
@@ -61,6 +62,16 @@ MLCL00001
 
 Only IDs that also exist in the installed `ux0:app/` scan are shown. The app reads this file only; it does not install, modify, or delete titles. Changes are picked up when the dashboard starts.
 
+## Media Center
+
+The Media section performs a read-only, non-recursive scan of these folders:
+
+- `ux0:music/`: MP3, M4A, AAC, WAV, OGG and FLAC
+- `ux0:video/`: MP4, M4V, AVI, MOV, MPG and MPEG
+- `ux0:picture/`: JPG, JPEG, PNG, BMP and GIF
+
+Use Left/Right to switch media type, Up/Down to select a file, and Cross to show or hide its full path. Touchscreen tabs and file rows are also selectable. This milestone browses file names and paths only; playback and image decoding are not yet implemented.
+
 ## Install and test
 
 1. Build the VPK on a VitaSDK-equipped host.
@@ -77,10 +88,11 @@ Do not add this prototype to `ur0:tai/config.txt`. It is not a shell plugin.
 | Input | Action |
 |---|---|
 | D-pad left/right | Move between installed titles (Games section) |
-| D-pad up/down | Move through the Homebrew collection |
+| D-pad up/down | Move through the Homebrew collection or Media list |
+| D-pad left/right | Switch Media Center type (Music / Video / Pictures) |
 | L / R shoulder buttons | Switch dashboard sections |
 | Touchscreen | Select a section or game card |
-| Cross | Launch selected game or allowlisted homebrew title |
+| Cross | Launch selected game or allowlisted homebrew title; show selected media path |
 | Triangle | Open / close quick panel |
 | Circle | Close quick panel |
 | Start | Toggle quick panel |
