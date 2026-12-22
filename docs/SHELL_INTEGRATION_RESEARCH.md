@@ -82,5 +82,18 @@ The current repository has a standalone Vita2D dashboard with installed-title
 discovery, optional icon loading and a documented AppMgr URI launch request.
 It is not a taiHEN plugin and does not currently run inside SceShell.
 
+### Implemented: isolated Shell M0 build target
+
+The repository now contains `shell-plugin/`, a separate taiHEN user-plugin
+target named `vitashell-shell-observer.skprx`. Its module start/stop routines
+are deliberately inert: no SceShell imports, hooks, pointer inspection,
+rendering, input interception, or lifecycle changes. CI builds it separately
+from the standalone VPK and publishes it as a distinct artifact.
+
+This is only a load-path/build milestone. It does not hide LiveArea, skip the
+LiveArea transition, or replace the home page. Do not enable it at boot until
+the inert module has been manually tested on the target PCH-1000 / 3.65 Enso
+device with a recovery path verified.
+
 No SceShell hooks, kernel probes, firmware offsets or taiHEN configuration
 changes have been added to this project.
