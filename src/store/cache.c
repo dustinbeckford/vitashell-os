@@ -4,7 +4,6 @@
 #include <string.h>
 #include <psp2/io/fcntl.h>
 #include <psp2/io/stat.h>
-#include <psp2/io/unistd.h>
 
 #define STORE_CACHE_PATH "ux0:data/vitashell-os/catalog.json"
 
