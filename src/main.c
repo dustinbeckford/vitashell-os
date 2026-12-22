@@ -40,6 +40,7 @@ static int media_selected;
 static int media_detail;
 static vita2d_texture *featured_art;
 static int featured_art_index = -1;
+static int featured_slide_offset;
 static const unsigned int card_colors[CARD_COUNT] = {
     0xFF315FCB, 0xFF6B4B39, 0xFF263F62,
     0xFF357D79, 0xFF9B343A, 0xFF4C5472
@@ -124,6 +125,7 @@ static void update_featured_art(void) {
     featured_art_index = selected;
     const char *path = installed_titles[selected].hero_path;
     if (path[0]) featured_art = vita2d_load_PNG_file(path);
+    featured_slide_offset = featured_art ? 16 : 0;
 }
 
 static void draw_hero(void) {
@@ -135,12 +137,12 @@ static void draw_hero(void) {
     if (featured_art) {
         float tw = (float)vita2d_texture_get_width(featured_art);
         float th = (float)vita2d_texture_get_height(featured_art);
-        float sx = 346.0f / tw;
+        float sx = 330.0f / tw;
         float sy = 216.0f / th;
         float scale = sx < sy ? sx : sy;
         float draw_w = tw * scale;
         float draw_h = th * scale;
-        float draw_x = 574.0f + (346.0f - draw_w) * 0.5f;
+        float draw_x = 574.0f + featured_slide_offset + (330.0f - draw_w) * 0.5f;
         float draw_y = 120.0f + (216.0f - draw_h) * 0.5f;
         vita2d_draw_texture_scale(featured_art, draw_x, draw_y, scale, scale);
         vita2d_draw_rectangle(574, 120, 346, 216, rgba(5, 12, 27, 72));
@@ -594,6 +596,10 @@ int main(void) {
     while (1) {
         update_input();
         update_touch();
+        if (featured_slide_offset > 0) {
+            featured_slide_offset -= 2;
+            if (featured_slide_offset < 0) featured_slide_offset = 0;
+        }
         vita2d_start_drawing();
         draw_background();
         draw_header();
