@@ -619,7 +619,7 @@ static void scan_plugin_files_in(const char *folder) {
             continue;
         strncpy(plugin_names[plugin_count], ent.d_name,
                 sizeof(plugin_names[plugin_count]) - 1);
-        plugin_names[plugin_count][sizeof(plugin_names[plugin_count]) - 1] = '\\0';
+        plugin_names[plugin_count][sizeof(plugin_names[plugin_count]) - 1] = '\0';
         plugin_count++;
     }
     sceIoDclose(dir);
@@ -810,7 +810,8 @@ static void draw_account_page(void) {
     draw_text(72, 426, 0.40f, rgba(132, 169, 229, 255),
               "THIS PAGE DOES NOT DISPLAY MOCK OR INVENTED TROPHY COUNTS.");
 }
-\nstatic void draw_category_page(void) {
+
+static void draw_category_page(void) {
     static const char *headings[] = {
         "YOUR GAME LIBRARY", "HOMEBREW COLLECTION", "MEDIA CENTER",
         "PLUGIN MANAGER", "THEME STUDIO", "SYSTEM SETTINGS"
