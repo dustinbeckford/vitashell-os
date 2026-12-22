@@ -1,7 +1,7 @@
 /*
  * VitaShell OS shell integration M0.
  *
- * Intentionally inert: this module only provides the standard user-plugin
+ * Intentionally inert: this module only provides standard user-plugin
  * lifecycle entry points. It does not hook or inspect SceShell, call taiHEN,
  * allocate resources, change input/rendering, or launch applications.
  */
@@ -19,4 +19,6 @@ int module_stop(SceSize args, void *argp) {
     return SCE_KERNEL_STOP_SUCCESS;
 }
 
-void _start(void) __attribute__((weak, alias("module_start")));
+/* Match the Vita module entry ABI exactly; no hosted C main() is required. */
+int _start(SceSize args, void *argp)
+    __attribute__((weak, alias("module_start")));
