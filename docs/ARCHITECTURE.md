@@ -10,6 +10,8 @@ converts the 1920×1088 touch coordinate space to the 960×544 display. A tap on
 a visible game card selects it; a tap on the featured panel requests launch.
 Touch sampling is enabled only for the front panel.
 
+The top navigation now has six selectable categories. L/R shoulder buttons cycle between categories, and tapping a category label selects it. Games remains the only fully implemented content page; the other five render explicit preview states rather than pretending their underlying managers exist.
+
 The dashboard has been installed and launched on a PS Vita OLED PCH-1000
 running firmware 3.65 Enso. Dashboard rendering, installed-title display,
 D-pad navigation and front touchscreen selection have been confirmed on the
