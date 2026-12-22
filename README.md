@@ -61,8 +61,10 @@ Do not add this prototype to `ur0:tai/config.txt`. It is not a shell plugin.
 
 | Input | Action |
 |---|---|
-| D-pad left/right | Move between installed titles |
-| Cross | Launch selected title |
+| D-pad left/right | Move between installed titles (Games section) |
+| L / R shoulder buttons | Switch dashboard sections |
+| Touchscreen | Select a section or game card |
+| Cross | Launch selected title (Games section) |
 | Triangle | Open / close quick panel |
 | Circle | Close quick panel |
 | Start | Toggle quick panel |
