@@ -7,6 +7,7 @@
 #include <psp2/touch.h>
 #include <psp2/io/fcntl.h>
 #include <psp2/io/stat.h>
+#include <psp2/io/dirent.h>
 #include <psp2/kernel/processmgr.h>
 #include <vita2d.h>
 #include "content/library.h"
@@ -89,7 +90,7 @@ static const unsigned int card_colors[CARD_COUNT] = {
     0xFF357D79, 0xFF9B343A, 0xFF4C5472
 };
 static const char *nav_items[] = {
-    "GAMES", "HOMEBREW", "MEDIA", "PLUGINS", "THEMES", "SYSTEM"
+    "GAMES", "STORE", "FRIENDS", "MEDIA", "ACCOUNT", "SYSTEM"
 };
 static int selected;
 static int active_category;
@@ -177,7 +178,7 @@ static void draw_header(void) {
     vita2d_draw_rectangle(40, 69, 780, 1, rgba(139, 176, 236, 38));
     vita2d_draw_rectangle(40, 115, 780, 1, rgba(139, 176, 236, 25));
     int x = 52;
-    const int widths[] = {66, 112, 76, 90, 76, 76};
+    const int widths[] = {66, 68, 88, 70, 82, 72};
     for (int i = 0; i < 6; ++i) {
         if (i == active_category) {
             vita2d_draw_rectangle(x - 8, 76, widths[i] + 16, 33,
@@ -590,7 +591,151 @@ static void draw_settings_detail(void) {
               "CIRCLE BACK TO SETTINGS");
 }
 
-static void draw_category_page(void) {
+#define VSHL_PLUGIN_MAX 24
+#define VSHL_PLUGIN_NAME_LEN 64
+static char plugin_names[VSHL_PLUGIN_MAX][VSHL_PLUGIN_NAME_LEN];
+static int plugin_count;
+static int plugin_selected;
+
+static int has_plugin_extension(const char *name) {
+    size_t n = strlen(name);
+    if (n < 6) return 0;
+    const char *ext = name + n - 6;
+    return strcmp(ext, ".suprx") == 0 || strcmp(ext, ".skprx") == 0;
+}
+
+/* Read-only inventory of plugin packages in user-writable tai folders.
+ * This does not parse or modify config.txt and does not imply a plugin is loaded. */
+static void scan_plugin_files_in(const char *folder) {
+    if (plugin_count >= VSHL_PLUGIN_MAX) return;
+    SceUID dir = sceIoDopen(folder);
+    if (dir < 0) return;
+    SceIoDirent ent;
+    memset(&ent, 0, sizeof(ent));
+    while (plugin_count < VSHL_PLUGIN_MAX && sceIoDread(dir, &ent) > 0) {
+        if (SCE_S_ISDIR(ent.d_stat.st_mode) || !has_plugin_extension(ent.d_name))
+            continue;
+        strncpy(plugin_names[plugin_count], ent.d_name,
+                sizeof(plugin_names[plugin_count]) - 1);
+        plugin_names[plugin_count][sizeof(plugin_names[plugin_count]) - 1] = '\\0';
+        plugin_count++;
+    }
+    sceIoDclose(dir);
+}
+
+static void refresh_plugin_inventory(void) {
+    plugin_count = 0;
+    memset(plugin_names, 0, sizeof(plugin_names));
+    scan_plugin_files_in("ur0:tai/");
+    scan_plugin_files_in("ux0:tai/");
+    if (plugin_selected >= plugin_count)
+        plugin_selected = plugin_count > 0 ? plugin_count - 1 : 0;
+}
+
+static void draw_plugins_page(void) {
+    vita2d_draw_rectangle(40, 119, 880, 348, theme_presets[active_theme].panel);
+    vita2d_draw_rectangle(40, 119, 4, 348, theme_presets[active_theme].accent);
+    draw_text(72, 160, 0.55f, theme_presets[active_theme].accent,
+              "VITASHELL OS  /  PLUGIN INVENTORY");
+    draw_text(72, 204, 0.78f, rgba(250, 252, 255, 255),
+              "PLUGIN FILES FOUND");
+    draw_text(760, 204, 0.55f, theme_presets[active_theme].accent,
+              plugin_count == VSHL_PLUGIN_MAX ? "24+" : "");
+    if (plugin_count == 0) {
+        draw_text(72, 270, 0.55f, rgba(169, 193, 232, 255),
+                  "NO .SUPRX OR .SKPRX FILES FOUND");
+    } else {
+        int first = plugin_selected >= 8 ? plugin_selected - 7 : 0;
+        int visible = plugin_count - first;
+        if (visible > 8) visible = 8;
+        for (int slot = 0; slot < visible; ++slot) {
+            int index = first + slot;
+            int y = 238 + slot * 27;
+            int active = index == plugin_selected;
+            vita2d_draw_rectangle(72, y - 18, 816, 23,
+                active ? theme_presets[active_theme].card : rgba(18, 36, 64, 255));
+            draw_text(88, y, 0.39f,
+                active ? rgba(250, 252, 255, 255) : rgba(174, 194, 226, 255),
+                plugin_names[index]);
+        }
+    }
+    draw_text(72, 460, 0.38f, rgba(132, 169, 229, 255),
+              "READ-ONLY FILE INVENTORY  /  NOT A LOADED-PLUGIN STATUS");
+    draw_text(72, 483, 0.36f, rgba(132, 169, 229, 255),
+              "UP / DOWN SELECT   TRIANGLE REFRESH   NO CONFIG CHANGES");
+}
+
+static void draw_system_page(void) {
+    int battery = scePowerGetBatteryLifePercent();
+    if (battery < 0) battery = 0;
+    vita2d_draw_rectangle(40, 119, 880, 348, theme_presets[active_theme].panel);
+    vita2d_draw_rectangle(40, 119, 4, 348, theme_presets[active_theme].accent);
+    draw_text(72, 160, 0.55f, theme_presets[active_theme].accent,
+              "VITASHELL OS  /  SYSTEM OVERVIEW");
+    draw_text(72, 214, 0.92f, rgba(250, 252, 255, 255),
+              "DEVICE STATUS");
+    char value[96];
+    snprintf(value, sizeof(value), "BATTERY  %d%%", battery);
+    draw_text(72, 260, 0.52f, rgba(226, 236, 253, 255), value);
+    snprintf(value, sizeof(value), "INSTALLED TITLES  %d / %d",
+             game_count, TITLE_CAPACITY);
+    draw_text(72, 300, 0.52f, rgba(226, 236, 253, 255), value);
+    snprintf(value, sizeof(value), "HOMEBREW ALLOWLIST MATCHES  %d",
+             homebrew_count);
+    draw_text(72, 340, 0.52f, rgba(226, 236, 253, 255), value);
+    snprintf(value, sizeof(value), "PLUGIN FILES DISCOVERED  %d%s",
+             plugin_count, plugin_count == VSHL_PLUGIN_MAX ? " (LIMIT REACHED)" : "");
+    draw_text(72, 380, 0.52f, rgba(226, 236, 253, 255), value);
+    snprintf(value, sizeof(value), "ACTIVE THEME  %s", theme_presets[active_theme].name);
+    draw_text(72, 420, 0.52f, rgba(226, 236, 253, 255), value);
+    draw_text(72, 462, 0.38f, rgba(132, 169, 229, 255),
+              "INVENTORY ONLY  /  NO SYSTEM SETTINGS ARE MODIFIED");
+}
+
+
+static void draw_store_page(void) {
+    vita2d_draw_rectangle(40, 119, 880, 348, theme_presets[active_theme].panel);
+    vita2d_draw_rectangle(40, 119, 4, 348, theme_presets[active_theme].accent);
+    draw_text(72, 160, 0.55f, theme_presets[active_theme].accent, "VITASHELL OS  /  STORE");
+    draw_text(72, 211, 1.0f, rgba(250, 252, 255, 255), "PSVITAALIVE STORE");
+    draw_text(72, 250, 0.48f, rgba(169, 193, 232, 255),
+              "HOMEbrew  /  PS VITA  /  PSP  /  PS1 CATALOGS");
+    vita2d_draw_rectangle(72, 280, 816, 1, rgba(72, 104, 157, 100));
+    vita2d_draw_rectangle(72, 302, 816, 88, rgba(22, 48, 85, 255));
+    vita2d_draw_rectangle(72, 302, 4, 88, theme_presets[active_theme].accent);
+    draw_text(96, 338, 0.68f, rgba(250, 252, 255, 255), "OPEN PSVITAALIVE");
+    draw_text(96, 365, 0.40f, rgba(169, 193, 232, 255),
+              "PRESS X OR TAP HERE  /  TITLE ID: PSVAS1178");
+    draw_text(72, 432, 0.40f, rgba(132, 169, 229, 255),
+              "INSTALL PSVITAALIVE FIRST. ITS CATALOG, DOWNLOAD QUEUE AND INSTALLER RUN IN ITS OWN APP.");
+}
+
+static void draw_friends_page(void) {
+    vita2d_draw_rectangle(40, 119, 880, 348, theme_presets[active_theme].panel);
+    vita2d_draw_rectangle(40, 119, 4, 348, theme_presets[active_theme].accent);
+    draw_text(72, 160, 0.55f, theme_presets[active_theme].accent, "VITASHELL OS  /  FRIENDS");
+    draw_text(72, 218, 1.0f, rgba(250, 252, 255, 255), "YOUR FRIENDS");
+    draw_text(72, 272, 0.56f, rgba(169, 193, 232, 255), "YOUR FRIEND LIST WILL LIVE HERE.");
+    draw_text(72, 319, 0.44f, rgba(132, 169, 229, 255),
+              "ONLINE PRESENCE AND MESSAGING REQUIRE A COMPATIBLE NETWORK SERVICE.");
+    draw_text(72, 390, 0.42f, rgba(132, 169, 229, 255),
+              "NO ACCOUNTS OR ONLINE STATUS ARE FABRICATED.");
+}
+
+static void draw_account_page(void) {
+    vita2d_draw_rectangle(40, 119, 880, 348, theme_presets[active_theme].panel);
+    vita2d_draw_rectangle(40, 119, 4, 348, theme_presets[active_theme].accent);
+    draw_text(72, 160, 0.55f, theme_presets[active_theme].accent, "VITASHELL OS  /  ACCOUNT");
+    draw_text(72, 218, 1.0f, rgba(250, 252, 255, 255), "PLAYER PROFILE");
+    draw_text(72, 267, 0.52f, rgba(169, 193, 232, 255), "TROPHY OVERVIEW");
+    draw_text(72, 307, 0.46f, rgba(240, 245, 255, 255),
+              "TROPHY DATA IS NOT YET CONNECTED TO A VERIFIED VITA SERVICE.");
+    draw_text(72, 365, 0.42f, rgba(132, 169, 229, 255),
+              "PER-GAME TROPHY LISTS, PROGRESS AND PROFILE DETAILS ARE PLANNED.");
+    draw_text(72, 426, 0.40f, rgba(132, 169, 229, 255),
+              "THIS PAGE DOES NOT DISPLAY MOCK OR INVENTED TROPHY COUNTS.");
+}
+\nstatic void draw_category_page(void) {
     static const char *headings[] = {
         "YOUR GAME LIBRARY", "HOMEBREW COLLECTION", "MEDIA CENTER",
         "PLUGIN MANAGER", "THEME STUDIO", "SYSTEM SETTINGS"
@@ -677,16 +822,16 @@ static void update_touch(void) {
             settings_open = 1;
             settings_detail = 0;
         } else if (y >= 70 && y <= 108 && x >= 48 && x <= 850) {
-            static const int widths[] = {66, 112, 76, 90, 76, 76};
+            static const int widths[] = {66, 68, 88, 70, 82, 72};
             int nav_x = 48;
             for (int i = 0; i < 6; ++i) {
                 if (x >= nav_x && x < nav_x + widths[i]) {
                     active_category = i;
                     break;
                 }
-                nav_x += widths[i] + 25;
+                nav_x += widths[i] + 18;
             }
-        } else if (active_category == 2) {
+        } else if (active_category == 3) {
             if (y >= 154 && y <= 192) {
                 if (x >= 72 && x < 208) media_kind = 0;
                 else if (x >= 230 && x < 366) media_kind = 1;
@@ -709,14 +854,9 @@ static void update_touch(void) {
                 active_theme = slot;
                 save_theme_preference();
             }
-        } else if (active_category == 1 && homebrew_count > 0 &&
-                   y >= 216 && y < 444) {
-            int slot = (y - 216) / 38;
-            int first = homebrew_selected >= 6 ? homebrew_selected - 5 : 0;
-            int visible = homebrew_count - first;
-            if (visible > 6) visible = 6;
-            if (slot >= 0 && slot < visible)
-                homebrew_selected = first + slot;
+        } else if (active_category == 1 && x >= 72 && x <= 888 &&
+                   y >= 302 && y <= 390) {
+            launch_title_id("PSVAS1178");
         } else if (active_category == 0 && game_count > 0 && y >= CARD_Y && y < CARD_Y + CARD_H) {
             int first = selected >= CARD_COUNT ? selected - CARD_COUNT + 1 : 0;
             int slot = (x - CARD_X) / (CARD_W + CARD_GAP);
@@ -778,7 +918,7 @@ static void update_input(void) {
 
     if (pressed & SCE_CTRL_RTRIGGER) change_category(1);
     if (pressed & SCE_CTRL_LTRIGGER) change_category(-1);
-    if (active_category == 2) {
+    if (active_category == 3) {
         if (pressed & SCE_CTRL_LEFT) {
             media_kind = (media_kind + 2) % 3;
             refresh_media_list();
@@ -800,11 +940,7 @@ static void update_input(void) {
         return;
     }
     if (active_category == 1) {
-        if ((pressed & SCE_CTRL_DOWN) && homebrew_selected < homebrew_count - 1)
-            homebrew_selected++;
-        if ((pressed & SCE_CTRL_UP) && homebrew_selected > 0)
-            homebrew_selected--;
-        if (pressed & SCE_CTRL_CROSS) launch_selected_homebrew();
+        if (pressed & SCE_CTRL_CROSS) launch_title_id("PSVAS1178");
         return;
     }
     if (active_category == 4) {
@@ -881,11 +1017,13 @@ int main(void) {
             draw_hero();
             draw_library();
         } else if (active_category == 1) {
-            draw_homebrew_page();
+            draw_store_page();
         } else if (active_category == 2) {
+            draw_friends_page();
+        } else if (active_category == 3) {
             draw_media_page();
         } else if (active_category == 4) {
-            draw_theme_page();
+            draw_account_page();
         } else {
             draw_category_page();
         }

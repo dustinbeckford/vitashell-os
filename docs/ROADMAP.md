@@ -12,6 +12,15 @@
 - [x] Confirm dashboard rendering, installed-title display, D-pad navigation and touchscreen selection on-device
 
 ## Stage 1: real content
+- [x] Redesign top navigation around Games, Store, Friends, Media, Account and System.
+- [x] Add upper-right Settings cog entry point.
+- [x] Add Store page scaffold and surface the existing allowlisted homebrew collection.
+- [x] Add Friends page empty state without inventing online presence.
+- [x] Add Account/Trophies page empty state without inventing trophy data.
+- [x] Connect Store tab to the separate PSVitaAlive app (`PSVAS1178`) through AppMgr.\n- [ ] Validate PSVitaAlive installation detection and launch/return behavior on PCH-1000 / 3.65 Enso.
+- [ ] Integrate a verified trophy data source and per-game trophy views.
+- [ ] Implement friends identity, presence and messaging through a compatible service.
+- [ ] Add a polished animated launch handoff and validate return-to-dashboard on hardware.
 - [x] Read-only scan of `ux0:app/` for installed title folders
 - [x] Bounds-checked extraction of `TITLE` from `sce_sys/param.sfo`
 - [x] Six-card scrolling viewport for up to 64 discovered titles
@@ -32,6 +41,14 @@
 - [x] Keep featured artwork aspect ratio and replace the prior texture on selection change
 - [ ] Validate artwork rendering and memory behavior on PCH-1000 with varied title assets
 - [ ] Add a broader bounded artwork cache for library thumbnails
+
+## Stage 1A: hardware validation still required
+- [ ] On PCH-1000 / 3.65 Enso, launch a known-safe installed title from Games.
+- [ ] Confirm the dashboard process is suspended/closed as expected and the title reaches its normal LiveArea/game flow.
+- [ ] Exit the title using the normal PS button / LiveArea path and confirm the dashboard returns or can be relaunched without a crash.
+- [ ] Repeat with an allowlisted homebrew title.
+- [ ] Record title IDs, AppMgr return code, observed transitions and any crash/reboot behavior.
+- [ ] Do not mark launch/return validated from a successful build alone.
 
 ## Stage 2: system integration research
 - [ ] Build an opt-in no-op taiHEN plugin for lifecycle observation only
