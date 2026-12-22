@@ -2,7 +2,7 @@ name: VitaSDK build
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/native-psvitaalive-store]
   pull_request:
     branches: [main, feat/ps5-dashboard-redesign]
   workflow_dispatch:
