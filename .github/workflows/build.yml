@@ -22,6 +22,43 @@ jobs:
       - name: Build VPK and M0 plugin
         run: cmake --build build --parallel
 
+      - name: Inspect M0 ELF outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/m0-inspection
+          find build -type f \\( -name '*.velf' -o -name '*.elf' \\) ! -path 'build/m0-inspection/*' -print -exec cp '{}' build/m0-inspection/ \\;
+          if ! find build/m0-inspection -type f | grep -q .; then
+            echo "No ELF/Vita ELF output found" >&2
+            exit 1
+          fi
+          {
+            echo "VitaShell OS M0 static inspection"
+            echo "Commit: $GITHUB_SHA"
+            echo
+            command -v arm-vita-eabi-readelf || command -v readelf
+            for f in build/m0-inspection/*; do
+              [ -f "$f" ] || continue
+              echo
+              echo "===== $f : file ====="
+              file "$f"
+              echo
+              echo "===== $f : ELF headers, sections, symbols, dynamic/import data ====="
+              if command -v arm-vita-eabi-readelf >/dev/null 2>&1; then
+                arm-vita-eabi-readelf -W -h -S -s -d "$f" || true
+              else
+                readelf -W -h -S -s -d "$f" || true
+              fi
+            done
+          } | tee build/m0-inspection/report.txt
+
+      - name: Publish M0 inspection artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitashell-shell-m0-elf-inspection
+          path: build/m0-inspection/
+          if-no-files-found: error
+
       - name: Publish VPK artifact
         uses: actions/upload-artifact@v4
         with:
