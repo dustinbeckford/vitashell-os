@@ -13,6 +13,7 @@
 #include "content/library.h"
 #include "content/media.h"
 #include "store/cache.h"
+#include "store/network.h"
 
 #define SCREEN_W 960
 #define SCREEN_H 544
@@ -698,6 +699,7 @@ static VshlStoreCatalog store_catalog;
 static int store_catalog_status = -2;
 static int store_selected;
 static int store_detail;
+static int store_refresh_applied;
 static int store_section;
 static const char *store_sections[] = {
     "FEATURED", "HOMEBREW", "VITA", "PSP", "PS1"
@@ -771,7 +773,7 @@ static void draw_store_page(void) {
         draw_text(96, 382, 0.38f, rgba(169, 193, 232, 255),
                   "CACHE: ux0:data/vitashell-os/catalog.json");
         draw_text(96, 408, 0.36f, rgba(132, 169, 229, 255),
-                  "NETWORK REFRESH IS THE NEXT INTEGRATION MILESTONE");
+                  (vshl_store_network_status() == 1 ? "REFRESHING HOMEBREW CATALOG..." : "PRESS SELECT TO RETRY CATALOG REFRESH"));
         draw_text(72, 449, 0.38f, rgba(132, 169, 229, 255),
                   "NO SECOND APP IS REQUIRED");
     }
@@ -1035,6 +1037,10 @@ static void update_input(void) {
     if (active_category == 1) {
         if (pressed & SCE_CTRL_RIGHT) store_section = (store_section + 1) % 5;
         if (pressed & SCE_CTRL_LEFT) store_section = (store_section + 4) % 5;
+        if (pressed & SCE_CTRL_SELECT) {
+            store_refresh_applied = 0;
+            vshl_store_network_start();
+        }
         if (store_catalog_status == 0 && store_catalog.count > 0) {
             if (pressed & SCE_CTRL_CROSS) store_detail = !store_detail;
             if (!store_detail && (pressed & SCE_CTRL_DOWN) &&
@@ -1103,7 +1109,17 @@ int main(void) {
     }
 
     update_featured_art();
+    vshl_store_network_start();
     while (1) {
+        int network_state = vshl_store_network_status();
+        if (!store_refresh_applied && network_state != 0 && network_state != 1) {
+            if (network_state == 2) {
+                store_catalog_status = vshl_store_catalog_load_cache(&store_catalog);
+                store_selected = 0;
+                store_detail = 0;
+            }
+            store_refresh_applied = 1;
+        }
         update_input();
         update_touch();
         if (featured_slide_offset > 0) {
