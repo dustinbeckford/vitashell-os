@@ -24,6 +24,14 @@ reads only each candidate's `sce_sys/param.sfo`, and extracts the `TITLE`
 string with bounds-checked parsing. The current limit is 64 titles, displayed
 through a six-card scrolling viewport.
 
+The Homebrew page is intentionally populated from an explicit allowlist at
+`ux0:data/vitashell-os/homebrew.txt`. Each non-comment line contains one
+installed Title ID. The scanner intersects those IDs with the bounded installed
+library scan, ignores malformed IDs and duplicates, and never guesses that an
+app is homebrew based on its ID prefix or generic PARAM.SFO category. The file
+is opened read-only; it does not install, alter, or remove applications.
+
+
 Icon lookup checks `ux0:appmeta/<TITLE_ID>/icon0.png` first, then
 `ux0:app/<TITLE_ID>/sce_sys/icon0.png`. Missing or unreadable art falls back
 to the dashboard's generated color tile. Icon loading uses Vita2D PNG
