@@ -46,10 +46,13 @@ ready. Keep a backup of the active config and preserve all existing entries.
 ## Validation gates
 
 1. **Build gate:** compile the plugin with the supported VitaSDK toolchain;
-   inspect the output as a user-mode PRX and confirm the expected module
-   metadata and entry points.
-2. **Static gate:** verify there are no imports or references for tai hooks,
-   ScePaf, SceLibPvf, kernel APIs, or undocumented SceShell interfaces.
+   produce the `.velf` and `.suprx` outputs; inspect the ELF/SELF metadata,
+   import table, and entry points with VitaSDK tooling.
+2. **Static gate:** inspect the generated VELF/SELF with VitaSDK tools. Confirm
+   the expected module metadata and start/stop exports, and that the only
+   intentional external import is `sceKernelGetModuleIdByAddr` from the
+   documented kernel module manager stub. Reject tai hooks, ScePaf, SceLibPvf,
+   undocumented SceShell interfaces, and any additional imports.
 3. **Load gate:** on the exact PCH-1000 / 3.65 Enso device, enable the single
    entry manually only after confirming the backup/recovery procedure.
 4. **Stability gate:** cold boot, confirm normal LiveArea behavior, launch and
