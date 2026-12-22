@@ -133,9 +133,16 @@ static void draw_hero(void) {
 
     /* Prefer the title's LiveArea background; retain a clean fallback. */
     if (featured_art) {
-        float sx = 346.0f / vita2d_texture_get_width(featured_art);
-        float sy = 216.0f / vita2d_texture_get_height(featured_art);
-        vita2d_draw_texture_scale(featured_art, 574, 120, sx, sy);
+        float tw = (float)vita2d_texture_get_width(featured_art);
+        float th = (float)vita2d_texture_get_height(featured_art);
+        float sx = 346.0f / tw;
+        float sy = 216.0f / th;
+        float scale = sx < sy ? sx : sy;
+        float draw_w = tw * scale;
+        float draw_h = th * scale;
+        float draw_x = 574.0f + (346.0f - draw_w) * 0.5f;
+        float draw_y = 120.0f + (216.0f - draw_h) * 0.5f;
+        vita2d_draw_texture_scale(featured_art, draw_x, draw_y, scale, scale);
         vita2d_draw_rectangle(574, 120, 346, 216, rgba(5, 12, 27, 72));
     } else {
         vita2d_draw_rectangle(574, 120, 346, 216, rgba(18, 49, 96, 255));
