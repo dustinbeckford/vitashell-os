@@ -12,9 +12,12 @@ typedef struct { uint32_t start, end, next; int32_t parent; uint8_t type; } Json
 typedef struct {
     const char *src;
     size_t length, pos;
-    JsonToken tokens[TOKEN_CAPACITY];
     int count;
 } JsonParser;
+
+/* Single-instance parser: keep the 512 KiB arena out of the Vita thread stack.
+ * Calls must be serialized; this parser is intentionally non-reentrant. */
+static JsonToken g_tokens[TOKEN_CAPACITY];
 
 static void skip_ws(JsonParser *p) {
     while (p->pos < p->length &&
@@ -24,9 +27,9 @@ static void skip_ws(JsonParser *p) {
 static int add_token(JsonParser *p, JsonType type, int parent, size_t start) {
     if (p->count >= TOKEN_CAPACITY) return -1;
     int i = p->count++;
-    p->tokens[i].type = type; p->tokens[i].parent = parent;
-    p->tokens[i].start = start; p->tokens[i].end = start;
-    p->tokens[i].next = i + 1;
+    g_tokens[i].type = type; g_tokens[i].parent = parent;
+    g_tokens[i].start = start; g_tokens[i].end = start;
+    g_tokens[i].next = i + 1;
     return i;
 }
 static int parse_value(JsonParser *p, int parent, int depth);
@@ -37,7 +40,7 @@ static int parse_string(JsonParser *p, int parent) {
     if (t < 0) return -1;
     while (p->pos < p->length) {
         unsigned char c = (unsigned char)p->src[p->pos++];
-        if (c == '"') { p->tokens[t].end = p->pos - 1; return t; }
+        if (c == '"') { g_tokens[t].end = p->pos - 1; return t; }
         if (c < 0x20) return -1;
         if (c == '\\') {
             if (p->pos >= p->length) return -1;
@@ -60,8 +63,8 @@ static int parse_container(JsonParser *p, int parent, int depth,
     if (t < 0) return -1;
     skip_ws(p);
     if (p->pos < p->length && p->src[p->pos] == close) {
-        p->pos++; p->tokens[t].end = p->pos;
-        p->tokens[t].next = p->count; return t;
+        p->pos++; g_tokens[t].end = p->pos;
+        g_tokens[t].next = p->count; return t;
     }
     while (p->pos < p->length) {
         if (type == JT_OBJECT) {
@@ -75,8 +78,8 @@ static int parse_container(JsonParser *p, int parent, int depth,
         if (p->pos >= p->length) return -1;
         char c = p->src[p->pos++];
         if (c == close) {
-            p->tokens[t].end = p->pos;
-            p->tokens[t].next = p->count; return t;
+            g_tokens[t].end = p->pos;
+            g_tokens[t].next = p->count; return t;
         }
         if (c != ',') return -1;
         skip_ws(p);
@@ -112,30 +115,30 @@ static int parse_value(JsonParser *p, int parent, int depth) {
     }
     int t = add_token(p, JT_PRIMITIVE, parent, start);
     if (t < 0) return -1;
-    p->tokens[t].end = p->pos; return t;
+    g_tokens[t].end = p->pos; return t;
 }
 static int token_eq(const JsonParser *p, int t, const char *s) {
-    if (t < 0 || p->tokens[t].type != JT_STRING) return 0;
+    if (t < 0 || g_tokens[t].type != JT_STRING) return 0;
     size_t n = strlen(s);
-    return p->tokens[t].end - p->tokens[t].start == n &&
-           memcmp(p->src + p->tokens[t].start, s, n) == 0;
+    return g_tokens[t].end - g_tokens[t].start == n &&
+           memcmp(p->src + g_tokens[t].start, s, n) == 0;
 }
 static int object_get(const JsonParser *p, int obj, const char *key) {
-    if (obj < 0 || p->tokens[obj].type != JT_OBJECT) return -1;
+    if (obj < 0 || g_tokens[obj].type != JT_OBJECT) return -1;
     int i = obj + 1;
-    while (i < p->tokens[obj].next) {
+    while (i < g_tokens[obj].next) {
         int value = i + 1;
-        if (value >= p->tokens[obj].next) return -1;
+        if (value >= g_tokens[obj].next) return -1;
         if (token_eq(p, i, key)) return value;
-        i = p->tokens[value].next;
+        i = g_tokens[value].next;
     }
     return -1;
 }
 static int copy_string(const JsonParser *p, int t, char *dst, size_t cap) {
-    if (t < 0 || p->tokens[t].type != JT_STRING || cap == 0) return 0;
-    size_t n = p->tokens[t].end - p->tokens[t].start;
+    if (t < 0 || g_tokens[t].type != JT_STRING || cap == 0) return 0;
+    size_t n = g_tokens[t].end - g_tokens[t].start;
     if (n >= cap) return 0;
-    const char *s = p->src + p->tokens[t].start;
+    const char *s = p->src + g_tokens[t].start;
     for (size_t i = 0; i < n; i++) if (s[i] == '\\') return 0;
     memcpy(dst, s, n); dst[n] = '\0'; return 1;
 }
@@ -153,9 +156,9 @@ static int parse_item(const JsonParser *p, int obj, VshlStoreItem *item) {
     if (copy_string(p, object_get(p, obj, "ic"), item->icon_url, sizeof(item->icon_url)) &&
         !valid_web_url(item->icon_url)) item->icon_url[0] = '\0';
     int links = object_get(p, obj, "l");
-    if (links >= 0 && p->tokens[links].type == JT_ARRAY) {
-        for (int i = links + 1; i < p->tokens[links].next; i = p->tokens[i].next) {
-            if (p->tokens[i].type != JT_OBJECT) continue;
+    if (links >= 0 && g_tokens[links].type == JT_ARRAY) {
+        for (int i = links + 1; i < g_tokens[links].next; i = g_tokens[i].next) {
+            if (g_tokens[i].type != JT_OBJECT) continue;
             if (!token_eq(p, object_get(p, i, "t"), "Download") ||
                 !token_eq(p, object_get(p, i, "n"), "VPK")) continue;
             if (copy_string(p, object_get(p, i, "u"), item->vpk_url,
@@ -169,6 +172,7 @@ int vshl_store_catalog_parse(const char *json, size_t length, VshlStoreCatalog *
     if (!json || !out || length == 0 || length > VSHL_STORE_MAX_CATALOG_BYTES) return -1;
     memset(out, 0, sizeof(*out));
     JsonParser p; memset(&p, 0, sizeof(p));
+    memset(g_tokens, 0, sizeof(g_tokens));
     p.src = json; p.length = length; skip_ws(&p);
     int root = parse_value(&p, -1, 0);
     if (root < 0 || p.tokens[root].type != JT_ARRAY) return -2;
