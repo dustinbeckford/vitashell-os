@@ -14,6 +14,7 @@ A PS5-inspired dashboard prototype for the PS Vita OLED (PCH-1000), firmware 3.6
 - Loads installed `icon0.png` from `ux0:appmeta/<TITLE_ID>/` or the app's `sce_sys/` directory when available.
 - D-pad navigation plus front touchscreen selection and featured-title launch request.
 - Live clock, battery percentage and visual quick panel.
+- Working six-section navigation using L/R shoulder buttons and touchscreen header selection; Games is implemented, while other sections are clearly marked previews.
 - Title launch requests through the documented AppMgr URI interface, with visible error reporting.
 
 ## Hardware validation
