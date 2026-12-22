@@ -43,7 +43,9 @@ Icon lookup checks the installed app's `sce_sys/icon0.png`, then appmeta
 `icon0.png` and appmeta `sce_sys/icon0.png`. Featured-art lookup prefers
 LiveArea `bg0.png` from appmeta/app locations, then falls back to `pic0.png`.
 Only the selected title's landscape texture is held as the featured image;
-it is replaced when selection changes. Missing or unreadable art falls back
+it is replaced when selection changes. The image is aspect-fitted in the hero
+region to avoid stretching unusual source dimensions. This is a one-item
+featured-image cache, not yet a full thumbnail cache. Missing or unreadable art falls back
 to the dashboard's generated color tile. PNG textures are treated as optional
 and untrusted.
 
