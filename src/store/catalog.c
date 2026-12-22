@@ -169,26 +169,115 @@ static int parse_item(const JsonParser *p, int obj, VshlStoreItem *item) {
     }
     return 1;
 }
-int vshl_store_catalog_parse(const char *json, size_t length, VshlStoreCatalog *out) {
-    if (!json || !out || length == 0 || length > VSHL_STORE_MAX_CATALOG_BYTES) return -1;
-    memset(out, 0, sizeof(*out));
-    JsonParser p; memset(&p, 0, sizeof(p));
-    memset(g_tokens, 0, sizeof(g_tokens));
-    p.src = json; p.length = length; skip_ws(&p);
-    int root = parse_value(&p, -1, 0);
-    if (root < 0 || p.tokens[root].type != JT_ARRAY) return -2;
+static int parse_record(const char *json, size_t length,
+                        VshlStoreItem *item) {
+    JsonParser p;
+    memset(&p, 0, sizeof(p));
+    p.src = json;
+    p.length = length;
     skip_ws(&p);
-    if (p.pos != p.length) return -2;
-    for (int i = root + 1; i < p.tokens[root].next; i = p.tokens[i].next) {
-        if (p.tokens[i].type != JT_OBJECT) { out->skipped++; continue; }
-        VshlStoreItem item;
-        if (!parse_item(&p, i, &item)) { out->skipped++; continue; }
-        int duplicate = 0;
-        for (size_t j = 0; j < out->count; j++)
-            if (strcmp(out->items[j].id, item.id) == 0) { duplicate = 1; break; }
-        if (duplicate) { out->skipped++; continue; }
-        if (out->count == VSHL_STORE_MAX_ITEMS) break;
-        out->items[out->count++] = item;
+    int root = parse_value(&p, -1, 0);
+    if (root < 0 || g_tokens[root].type != JT_OBJECT) return -1;
+    skip_ws(&p);
+    if (p.pos != p.length) return -1;
+    return parse_item(&p, root, item) ? 0 : -1;
+}
+
+static void skip_space(const char *json, size_t length, size_t *pos) {
+    while (*pos < length && (json[*pos] == ' ' || json[*pos] == '\\n' ||
+           json[*pos] == '\\r' || json[*pos] == '\\t')) (*pos)++;
+}
+
+/*
+ * Stream the top-level array one object at a time. The live Homebrew feed is
+ * about 3 MiB and exceeds the old whole-document 32K-token arena. Parsing
+ * each record independently keeps peak token use proportional to one record.
+ */
+int vshl_store_catalog_parse(const char *json, size_t length,
+                             VshlStoreCatalog *out) {
+    if (!json || !out || length == 0 ||
+        length > VSHL_STORE_MAX_CATALOG_BYTES) return -1;
+    memset(out, 0, sizeof(*out));
+
+    size_t pos = 0;
+    skip_space(json, length, &pos);
+    if (pos >= length || json[pos++] != '[') return -2;
+
+    for (;;) {
+        skip_space(json, length, &pos);
+        if (pos >= length) return -2;
+        if (json[pos] == ']') {
+            pos++;
+            skip_space(json, length, &pos);
+            return pos == length ? 0 : -2;
+        }
+
+        size_t begin = pos;
+        int braces = 0;
+        int brackets = 0;
+        int in_string = 0;
+        int escaped = 0;
+        for (; pos < length; ++pos) {
+            char ch = json[pos];
+            if (in_string) {
+                if (escaped) escaped = 0;
+                else if (ch == '\\\\') escaped = 1;
+                else if (ch == '"') in_string = 0;
+                continue;
+            }
+            if (ch == '"') { in_string = 1; continue; }
+            if (ch == '{') braces++;
+            else if (ch == '}') {
+                if (braces == 0) return -2;
+                braces--;
+            } else if (ch == '[') brackets++;
+            else if (ch == ']') {
+                if (brackets > 0) brackets--;
+                else if (braces == 0) break;
+            } else if (ch == ',' && braces == 0 && brackets == 0) {
+                break;
+            }
+        }
+        if (pos >= length || in_string || braces != 0 || brackets != 0)
+            return -2;
+
+        size_t end = pos;
+        while (begin < end && (json[begin] == ' ' || json[begin] == '\\n' ||
+               json[begin] == '\\r' || json[begin] == '\\t')) begin++;
+        while (end > begin && (json[end - 1] == ' ' || json[end - 1] == '\\n' ||
+               json[end - 1] == '\\r' || json[end - 1] == '\\t')) end--;
+
+        if (begin < end && json[begin] == '{') {
+            VshlStoreItem item;
+            if (parse_record(json + begin, end - begin, &item) == 0) {
+                int duplicate = 0;
+                for (size_t i = 0; i < out->count; ++i) {
+                    if (strcmp(out->items[i].id, item.id) == 0) {
+                        duplicate = 1;
+                        break;
+                    }
+                }
+                if (duplicate) out->skipped++;
+                else if (out->count < VSHL_STORE_MAX_ITEMS)
+                    out->items[out->count++] = item;
+            } else {
+                out->skipped++;
+            }
+        } else {
+            out->skipped++;
+        }
+
+        if (json[pos] == ',') {
+            pos++;
+            size_t lookahead = pos;
+            skip_space(json, length, &lookahead);
+            if (lookahead >= length || json[lookahead] == ']') return -2;
+        } else if (json[pos] == ']') {
+            pos++;
+            skip_space(json, length, &pos);
+            return pos == length ? 0 : -2;
+        } else {
+            return -2;
+        }
     }
-    return 0;
 }
