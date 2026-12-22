@@ -22,9 +22,22 @@ jobs:
       - name: Build VPK
         run: cmake --build build --parallel
 
+      - name: Configure Shell observer
+        run: cmake -S shell-plugin -B build-shell-plugin -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake"
+
+      - name: Build Shell observer
+        run: cmake --build build-shell-plugin --parallel
+
       - name: Publish VPK artifact
         uses: actions/upload-artifact@v4
         with:
           name: vitashell-os-vpk
           path: build/vitashell-os.vpk
+          if-no-files-found: error
+
+      - name: Publish Shell observer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitashell-shell-observer
+          path: build-shell-plugin/vitashell-shell-observer.skprx
           if-no-files-found: error
