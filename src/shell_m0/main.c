@@ -12,7 +12,7 @@ int module_start(SceSize args, void *argp) {
     (void)argp;
 
     /* Keep the Vita kernel stub import table present in this minimal module. */
-    volatile SceUID module_id = sceKernelGetModuleId();
+    volatile SceUID module_id = sceKernelGetModuleIdByAddr((void *)&module_start);
     (void)module_id;
 
     return SCE_KERNEL_START_SUCCESS;
