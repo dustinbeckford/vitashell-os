@@ -17,7 +17,8 @@
 - [x] Add Store page scaffold and surface the existing allowlisted homebrew collection.
 - [x] Add Friends page empty state without inventing online presence.
 - [x] Add Account/Trophies page empty state without inventing trophy data.
-- [x] Connect Store tab to the separate PSVitaAlive app (`PSVAS1178`) through AppMgr.\n- [ ] Validate PSVitaAlive installation detection and launch/return behavior on PCH-1000 / 3.65 Enso.
+- [x] Connect Store tab to the separate PSVitaAlive app (`PSVAS1178`) through AppMgr (temporary fallback).
+- [ ] Validate PSVitaAlive installation detection and launch/return behavior on PCH-1000 / 3.65 Enso.
 - [ ] Integrate a verified trophy data source and per-game trophy views.
 - [ ] Implement friends identity, presence and messaging through a compatible service.
 - [ ] Add a polished animated launch handoff and validate return-to-dashboard on hardware.
@@ -35,12 +36,31 @@
 - [x] Implement Homebrew collection from a user-maintained title-ID allowlist, with D-pad selection and launch requests
 - [x] Implement read-only Media Center browser for music, video and picture folders
 - [ ] Add media playback and image viewing after validating supported Vita media APIs
-- [ ] Implement Plugins and System section content\n- [x] Add Theme Studio with three built-in dashboard palettes and controller/touch selection
+- [ ] Implement Plugins and System section content
+- [x] Add Theme Studio with three built-in dashboard palettes and controller/touch selection
 - [ ] Add manual/automatic library refresh (including Homebrew allowlist reload)
 - [x] Resolve landscape LiveArea `bg0.png` / `pic0.png` artwork for the featured title
 - [x] Keep featured artwork aspect ratio and replace the prior texture on selection change
 - [ ] Validate artwork rendering and memory behavior on PCH-1000 with varied title assets
 - [ ] Add a broader bounded artwork cache for library thumbnails
+
+## Stage 1B: native PSVitaAlive catalog integration
+
+- [x] Confirm upstream public catalog endpoints and catalog file names.
+- [x] Inspect current compact V2 Homebrew record schema and key mapping.
+- [x] Review upstream client architecture: catalog cache, parser, image cache, download queue and installer are separate subsystems.
+- [x] Review upstream software and catalog licensing boundaries.
+- [x] Identify the R2-hosted download restriction: request written permission before using PSVitaAlive R2 URLs in VitaShell OS.
+- [ ] Add a bounded, asynchronous HTTP catalog fetcher with timeout, size cap and validated local cache.
+- [x] Add first bounded C parser for compact V2 Homebrew records (64-item output cap; live-feed token-cap benchmark still required).
+- [ ] Add search, categories, sorting and product details using catalog metadata.
+- [ ] Add on-demand artwork downloads with bounded cache and safe image validation.
+- [ ] Implement download queue with cancellation, retry and partial-file cleanup.
+- [ ] Implement VPK promotion and ZIP extraction with free-space preflight and path traversal protection.
+- [ ] Add update checks using upstream version metadata.
+- [ ] Verify download-source permissions per item; do not assume catalog listing grants redistribution rights.
+- [ ] Obtain written permission before using downloads.vegettosandev.com / PSVitaAlive R2-hosted resources.
+- [ ] Test memory, TLS, cache recovery, downloads and installation on PCH-1000 / 3.65 Enso.
 
 ## Stage 1A: hardware validation still required
 - [ ] On PCH-1000 / 3.65 Enso, launch a known-safe installed title from Games.

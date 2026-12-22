@@ -12,6 +12,8 @@
 #include <vita2d.h>
 #include "content/library.h"
 #include "content/media.h"
+#include "store/cache.h"
+#include "store/network.h"
 
 #define SCREEN_W 960
 #define SCREEN_H 544
@@ -207,7 +209,9 @@ static void draw_header(void) {
 static void update_featured_art(void) {
     if (game_count <= 0 || selected < 0 || selected >= game_count) return;
     if (featured_art_index == selected) return;
-    if (featured_art && display_show_art) {
+    if (featured_art) {
+        /* The GPU may still be sampling this texture for the last frame. */
+        vita2d_wait_rendering_done();
         vita2d_free_texture(featured_art);
         featured_art = NULL;
     }
@@ -517,9 +521,9 @@ static void draw_theme_page(void) {
             draw_text(810, y - 2, 0.38f, theme_presets[i].accent, "ACTIVE");
     }
     draw_text(72, 450, 0.43f, rgba(132, 169, 229, 255),
-              "UP / DOWN PREVIEW   CROSS APPLY");
+              "UP / DOWN SELECT   CROSS APPLY   CIRCLE BACK");
     draw_text(72, 481, 0.39f, rgba(132, 169, 229, 255),
-              "THEME CHANGES ARE SESSION-ONLY IN THIS BUILD");
+              "THEME PREFERENCE IS SAVED TO ux0:data/vitashell-os/");
 }
 
 static void draw_settings_page(void) {
@@ -596,6 +600,7 @@ static void draw_settings_detail(void) {
 static char plugin_names[VSHL_PLUGIN_MAX][VSHL_PLUGIN_NAME_LEN];
 static int plugin_count;
 static int plugin_selected;
+static int system_view; /* 0 overview, 1 plugin inventory */
 
 static int has_plugin_extension(const char *name) {
     size_t n = strlen(name);
@@ -617,7 +622,7 @@ static void scan_plugin_files_in(const char *folder) {
             continue;
         strncpy(plugin_names[plugin_count], ent.d_name,
                 sizeof(plugin_names[plugin_count]) - 1);
-        plugin_names[plugin_count][sizeof(plugin_names[plugin_count]) - 1] = '\\0';
+        plugin_names[plugin_count][sizeof(plugin_names[plugin_count]) - 1] = '\0';
         plugin_count++;
     }
     sceIoDclose(dir);
@@ -662,7 +667,7 @@ static void draw_plugins_page(void) {
     draw_text(72, 460, 0.38f, rgba(132, 169, 229, 255),
               "READ-ONLY FILE INVENTORY  /  NOT A LOADED-PLUGIN STATUS");
     draw_text(72, 483, 0.36f, rgba(132, 169, 229, 255),
-              "UP / DOWN SELECT   TRIANGLE REFRESH   NO CONFIG CHANGES");
+              "UP / DOWN SELECT   SELECT REFRESH   LEFT / RIGHT SYSTEM OVERVIEW");
 }
 
 static void draw_system_page(void) {
@@ -689,25 +694,112 @@ static void draw_system_page(void) {
     snprintf(value, sizeof(value), "ACTIVE THEME  %s", theme_presets[active_theme].name);
     draw_text(72, 420, 0.52f, rgba(226, 236, 253, 255), value);
     draw_text(72, 462, 0.38f, rgba(132, 169, 229, 255),
-              "INVENTORY ONLY  /  NO SYSTEM SETTINGS ARE MODIFIED");
+              "LEFT / RIGHT  PLUGIN INVENTORY     NO SYSTEM SETTINGS ARE MODIFIED");
 }
 
 
+static VshlStoreCatalog store_catalog;
+static int store_catalog_status = -2;
+static int store_selected;
+static int store_detail;
+static int store_refresh_applied;
+static int store_section;
+static const char *store_sections[] = {
+    "FEATURED", "HOMEBREW", "VITA", "PSP", "PS1"
+};
+
+/* Describe the catalog source, including the exact failure for device testing. */
+static void format_store_sync(char *out, size_t size) {
+    int state = vshl_store_network_status();
+    if (state == 1) snprintf(out, size, "SYNCING CATALOG...");
+    else if (state == 2) snprintf(out, size, "CATALOG UPDATED");
+    else if (state < 0) {
+        unsigned int ssl = vshl_store_network_ssl_detail();
+        if (ssl)
+            snprintf(out, size, "REFRESH FAILED: %s %08X  SSL %02X",
+                     vshl_store_network_stage(), (unsigned int)state, ssl);
+        else
+            snprintf(out, size, "REFRESH FAILED: %s %08X",
+                     vshl_store_network_stage(), (unsigned int)state);
+    } else snprintf(out, size, "OFFLINE CACHE");
+}
+
 static void draw_store_page(void) {
+    char sync_label[96];
+    format_store_sync(sync_label, sizeof(sync_label));
     vita2d_draw_rectangle(40, 119, 880, 348, theme_presets[active_theme].panel);
     vita2d_draw_rectangle(40, 119, 4, 348, theme_presets[active_theme].accent);
-    draw_text(72, 160, 0.55f, theme_presets[active_theme].accent, "VITASHELL OS  /  STORE");
-    draw_text(72, 211, 1.0f, rgba(250, 252, 255, 255), "PSVITAALIVE STORE");
-    draw_text(72, 250, 0.48f, rgba(169, 193, 232, 255),
-              "HOMEbrew  /  PS VITA  /  PSP  /  PS1 CATALOGS");
-    vita2d_draw_rectangle(72, 280, 816, 1, rgba(72, 104, 157, 100));
-    vita2d_draw_rectangle(72, 302, 816, 88, rgba(22, 48, 85, 255));
-    vita2d_draw_rectangle(72, 302, 4, 88, theme_presets[active_theme].accent);
-    draw_text(96, 338, 0.68f, rgba(250, 252, 255, 255), "OPEN PSVITAALIVE");
-    draw_text(96, 365, 0.40f, rgba(169, 193, 232, 255),
-              "PRESS X OR TAP HERE  /  TITLE ID: PSVAS1178");
-    draw_text(72, 432, 0.40f, rgba(132, 169, 229, 255),
-              "INSTALL PSVITAALIVE FIRST. ITS CATALOG, DOWNLOAD QUEUE AND INSTALLER RUN IN ITS OWN APP.");
+    draw_text(72, 157, 0.52f, theme_presets[active_theme].accent,
+              "VITASHELL OS  /  INTEGRATED STORE");
+    draw_text(72, 202, 0.94f, rgba(250, 252, 255, 255),
+              "PSVITAALIVE");
+    draw_text(72, 230, 0.42f, rgba(169, 193, 232, 255),
+              "ONE STORE. ONE LIBRARY. ONE VITASHELL OS EXPERIENCE.");
+    int x = 72;
+    for (int i = 0; i < 5; ++i) {
+        int width = (i == 0) ? 116 : 104;
+        unsigned int fill = i == store_section
+            ? rgba(38, 83, 145, 255) : rgba(15, 31, 56, 255);
+        vita2d_draw_rectangle(x, 250, width, 32, fill);
+        if (i == store_section)
+            vita2d_draw_rectangle(x, 250, 3, 32,
+                                  theme_presets[active_theme].accent);
+        draw_text(x + 10, 271, 0.36f,
+                  i == store_section ? rgba(255,255,255,255)
+                                     : rgba(153,178,216,255),
+                  store_sections[i]);
+        x += width + 8;
+    }
+    vita2d_draw_rectangle(72, 298, 816, 1, rgba(72, 104, 157, 100));
+    if ((store_section == 0 || store_section == 1) &&
+        store_catalog_status == 0 && store_catalog.count > 0) {
+        if (store_detail) {
+            const VshlStoreItem *item = &store_catalog.items[store_selected];
+            draw_text(72, 326, 0.58f, rgba(250, 252, 255, 255), item->title);
+            draw_text(72, 354, 0.40f, theme_presets[active_theme].accent,
+                      item->title_id[0] ? item->title_id : item->id);
+            draw_text(72, 382, 0.38f, rgba(180, 199, 230, 255),
+                      item->description[0] ? item->description : "No description supplied.");
+            draw_text(72, 408, 0.36f, rgba(132, 169, 229, 255),
+                      item->version[0] ? item->version : "Version not specified");
+            draw_text(72, 449, 0.38f, rgba(132, 169, 229, 255),
+                      "CIRCLE  BACK TO CATALOG");
+        } else {
+            int first = store_selected >= 5 ? store_selected - 4 : 0;
+            int visible = (int)store_catalog.count - first;
+            if (visible > 5) visible = 5;
+            for (int slot = 0; slot < visible; ++slot) {
+                int index = first + slot;
+                int y = 326 + slot * 25;
+                unsigned int panel = index == store_selected
+                    ? rgba(37, 76, 128, 255) : rgba(16, 33, 59, 255);
+                vita2d_draw_rectangle(96, y - 17, 760, 22, panel);
+                vita2d_draw_rectangle(96, y - 17, 3, 22,
+                    index == store_selected ? theme_presets[active_theme].accent
+                                            : rgba(45, 71, 110, 255));
+                draw_text(110, y, 0.39f, rgba(245, 248, 255, 255),
+                          store_catalog.items[index].title);
+                draw_text(760, y, 0.32f, rgba(137, 164, 207, 255),
+                          store_catalog.items[index].version);
+            }
+            draw_text(72, 464, 0.35f, rgba(132, 169, 229, 255),
+                      sync_label);
+            draw_text(690, 464, 0.35f, rgba(132, 169, 229, 255),
+                      "CROSS DETAILS   SELECT SYNC");
+        }
+    } else {
+        const char *message = store_section > 1
+            ? "THIS CATALOG IS NOT ENABLED YET"
+            : (store_catalog_status == -2 ? "NO CACHED HOMEBREW CATALOG"
+                                          : "CATALOG UNAVAILABLE");
+        draw_text(96, 352, 0.58f, rgba(250, 252, 255, 255), message);
+        draw_text(96, 382, 0.38f, rgba(169, 193, 232, 255),
+                  "CACHE: ux0:data/vitashell-os/catalog.json");
+        draw_text(96, 408, 0.36f, rgba(132, 169, 229, 255),
+                  sync_label);
+        draw_text(96, 434, 0.36f, rgba(132, 169, 229, 255),
+                  "PRESS SELECT TO RETRY CATALOG REFRESH");
+    }
 }
 
 static void draw_friends_page(void) {
@@ -734,37 +826,6 @@ static void draw_account_page(void) {
               "PER-GAME TROPHY LISTS, PROGRESS AND PROFILE DETAILS ARE PLANNED.");
     draw_text(72, 426, 0.40f, rgba(132, 169, 229, 255),
               "THIS PAGE DOES NOT DISPLAY MOCK OR INVENTED TROPHY COUNTS.");
-}
-\nstatic void draw_category_page(void) {
-    static const char *headings[] = {
-        "YOUR GAME LIBRARY", "HOMEBREW COLLECTION", "MEDIA CENTER",
-        "PLUGIN MANAGER", "THEME STUDIO", "SYSTEM SETTINGS"
-    };
-    static const char *descriptions[] = {
-        "Installed games and applications from ux0:app/",
-        "Discover and organize your installed homebrew tools.",
-        "A home for music, video and image applications.",
-        "Review installed plugins and their configuration.",
-        "Personalize the dashboard with colors and backgrounds.",
-        "View device information and manage system options."
-    };
-
-    vita2d_draw_rectangle(40, 119, 880, 348, rgba(13, 29, 58, 255));
-    vita2d_draw_rectangle(40, 119, 4, 348, rgba(61, 137, 255, 255));
-    draw_text(72, 164, 0.55f, rgba(100, 164, 255, 255), "VITASHELL OS  /  PLAYSTATION EDITION");
-    draw_text(72, 222, 1.18f, rgba(250, 252, 255, 255),
-              headings[active_category]);
-    draw_text(72, 258, 0.58f, rgba(169, 193, 232, 255),
-              descriptions[active_category]);
-    vita2d_draw_rectangle(72, 286, 816, 1, rgba(72, 104, 157, 100));
-    draw_text(72, 326, 0.52f, rgba(111, 158, 241, 255),
-              active_category == 0 ? "LIBRARY VIEW" : "SECTION PREVIEW");
-    draw_text(72, 366, 0.66f, rgba(240, 245, 255, 255),
-              active_category == 0 ? "READY" : "COMING IN A FUTURE BUILD");
-    draw_text(72, 411, 0.48f, rgba(132, 169, 229, 255),
-              "L / R  OR  LEFT / RIGHT SHOULDER  TO CHANGE SECTIONS");
-    draw_text(72, 445, 0.45f, rgba(132, 169, 229, 255),
-              "CROSS  SELECT     TRIANGLE  CONTROL CENTER");
 }
 
 static void change_category(int direction) {
@@ -803,6 +864,24 @@ static void launch_selected_homebrew(void) {
     launch_title_id(homebrew_titles[homebrew_selected].title_id);
 }
 
+static void open_settings_item(void) {
+    if (settings_selected == 5) {
+        active_category = 5;
+        system_view = 0;
+        settings_open = 0;
+        settings_detail = 0;
+        return;
+    }
+    if (settings_selected == 0) theme_selected = active_theme;
+    settings_detail = 1;
+}
+
+static void apply_theme(int index) {
+    theme_selected = index;
+    active_theme = index;
+    save_theme_preference();
+}
+
 static void update_touch(void) {
     SceTouchData touch;
     memset(&touch, 0, sizeof(touch));
@@ -815,21 +894,58 @@ static void update_touch(void) {
 
         if (settings_open) {
             if (x < 40 || x > 920 || y < 119 || y > 467) settings_open = 0;
-            else if (y >= 216 && y < 438) settings_selected = clamp_int((y - 216) / 37, 0, 5);
+            else if (settings_detail) {
+                if (settings_selected == 0 && y >= 219 && y < 411)
+                    apply_theme(clamp_int((y - 219) / 64, 0, THEME_COUNT - 1));
+                else if (settings_selected == 2 && y >= 292 && y < 346)
+                    display_show_art = !display_show_art;
+            } else if (y >= 216 && y < 438) {
+                settings_selected = clamp_int((y - 216) / 37, 0, 5);
+                open_settings_item();
+            }
         } else if (quick_open) {
             if (x < 592 || y > 482) quick_open = 0;
         } else if (y >= 70 && y <= 108 && x >= 860) {
             settings_open = 1;
             settings_detail = 0;
-        } else if (y >= 70 && y <= 108 && x >= 48 && x <= 850) {
+        } else if (y >= 70 && y <= 115 && x >= 44 && x <= 850) {
             static const int widths[] = {66, 68, 88, 70, 82, 72};
-            int nav_x = 48;
+            int nav_x = 44; /* matches the highlighted capsules in draw_header */
             for (int i = 0; i < 6; ++i) {
-                if (x >= nav_x && x < nav_x + widths[i]) {
+                if (x >= nav_x && x < nav_x + widths[i] + 16) {
                     active_category = i;
                     break;
                 }
-                nav_x += widths[i] + 18;
+                nav_x += widths[i] + 17;
+            }
+        } else if (active_category == 1) {
+            if (y >= 250 && y <= 282) {
+                int tab_x = 72;
+                for (int i = 0; i < 5; ++i) {
+                    int width = i == 0 ? 116 : 104;
+                    if (x >= tab_x && x < tab_x + width) {
+                        store_section = i;
+                        store_selected = 0;
+                        store_detail = 0;
+                        break;
+                    }
+                    tab_x += width + 8;
+                }
+            } else if ((store_section == 0 || store_section == 1) &&
+                       store_catalog_status == 0 && store_catalog.count > 0 &&
+                       y >= 309 && y < 442) {
+                if (store_detail) {
+                    if (y >= 316) store_detail = 0;
+                } else {
+                    int first = store_selected >= 5 ? store_selected - 4 : 0;
+                    int slot = (y - 309) / 25;
+                    int visible = (int)store_catalog.count - first;
+                    if (visible > 5) visible = 5;
+                    if (slot >= 0 && slot < visible) {
+                        store_selected = first + slot;
+                        store_detail = 1;
+                    }
+                }
             }
         } else if (active_category == 3) {
             if (y >= 154 && y <= 192) {
@@ -847,16 +963,15 @@ static void update_touch(void) {
                     media_detail = 1;
                 }
             }
-        } else if (active_category == 4 && y >= 219 && y < 411) {
-            int slot = (y - 219) / 64;
-            if (slot >= 0 && slot < THEME_COUNT) {
-                theme_selected = slot;
-                active_theme = slot;
-                save_theme_preference();
+        } else if (active_category == 5) {
+            if (y >= 119 && y < 216) {
+                system_view = !system_view;
+            } else if (system_view == 1 && plugin_count > 0 &&
+                       y >= 220 && y < 436) {
+                int first = plugin_selected >= 8 ? plugin_selected - 7 : 0;
+                int index = first + (y - 220) / 27;
+                if (index < plugin_count) plugin_selected = index;
             }
-        } else if (active_category == 1 && x >= 72 && x <= 888 &&
-                   y >= 302 && y <= 390) {
-            launch_title_id("PSVAS1178");
         } else if (active_category == 0 && game_count > 0 && y >= CARD_Y && y < CARD_Y + CARD_H) {
             int first = selected >= CARD_COUNT ? selected - CARD_COUNT + 1 : 0;
             int slot = (x - CARD_X) / (CARD_W + CARD_GAP);
@@ -899,17 +1014,17 @@ static void update_input(void) {
         settings_detail = 0;
     }
     if (settings_open) {
-        if ((pressed & SCE_CTRL_DOWN) && settings_selected < 5) settings_selected++;
-        if ((pressed & SCE_CTRL_UP) && settings_selected > 0) settings_selected--;
-        if (pressed & SCE_CTRL_CROSS) {
-            if (settings_selected == 0) {
-                active_category = 4;
-                theme_selected = active_theme;
-                settings_open = 0;
-            } else {
-                settings_detail = 1;
-            }
-        } else if (settings_detail && settings_selected == 2 &&
+        if (!settings_detail) {
+            if ((pressed & SCE_CTRL_DOWN) && settings_selected < 5) settings_selected++;
+            if ((pressed & SCE_CTRL_UP) && settings_selected > 0) settings_selected--;
+            if (pressed & SCE_CTRL_CROSS) open_settings_item();
+        } else if (settings_selected == 0) {
+            if ((pressed & SCE_CTRL_DOWN) && theme_selected < THEME_COUNT - 1)
+                theme_selected++;
+            if ((pressed & SCE_CTRL_UP) && theme_selected > 0)
+                theme_selected--;
+            if (pressed & SCE_CTRL_CROSS) apply_theme(theme_selected);
+        } else if (settings_selected == 2 &&
                    (pressed & (SCE_CTRL_CROSS | SCE_CTRL_LEFT | SCE_CTRL_RIGHT))) {
             display_show_art = !display_show_art;
         }
@@ -940,17 +1055,32 @@ static void update_input(void) {
         return;
     }
     if (active_category == 1) {
-        if (pressed & SCE_CTRL_CROSS) launch_title_id("PSVAS1178");
+        if (pressed & (SCE_CTRL_LEFT | SCE_CTRL_RIGHT)) {
+            store_section = (store_section +
+                             ((pressed & SCE_CTRL_RIGHT) ? 1 : 4)) % 5;
+            store_detail = 0;
+        }
+        if ((pressed & SCE_CTRL_SELECT) && vshl_store_network_start() == 0)
+            store_refresh_applied = 0;
+        if (store_section <= 1 && store_catalog_status == 0 &&
+            store_catalog.count > 0) {
+            if (pressed & SCE_CTRL_CROSS) store_detail = !store_detail;
+            if (!store_detail && (pressed & SCE_CTRL_DOWN) &&
+                store_selected + 1 < (int)store_catalog.count) store_selected++;
+            if (!store_detail && (pressed & SCE_CTRL_UP) && store_selected > 0)
+                store_selected--;
+            if (store_detail && (pressed & SCE_CTRL_CIRCLE)) store_detail = 0;
+        }
         return;
     }
-    if (active_category == 4) {
-        if ((pressed & SCE_CTRL_DOWN) && theme_selected < THEME_COUNT - 1)
-            theme_selected++;
-        if ((pressed & SCE_CTRL_UP) && theme_selected > 0)
-            theme_selected--;
-        if (pressed & SCE_CTRL_CROSS) {
-            active_theme = theme_selected;
-            save_theme_preference();
+    if (active_category == 5) {
+        if (pressed & (SCE_CTRL_LEFT | SCE_CTRL_RIGHT)) system_view = !system_view;
+        if (system_view == 1) {
+            if ((pressed & SCE_CTRL_DOWN) && plugin_selected < plugin_count - 1)
+                plugin_selected++;
+            if ((pressed & SCE_CTRL_UP) && plugin_selected > 0)
+                plugin_selected--;
+            if (pressed & SCE_CTRL_SELECT) refresh_plugin_inventory();
         }
         return;
     }
@@ -975,6 +1105,8 @@ int main(void) {
     game_count = vshl_library_scan(installed_titles, TITLE_CAPACITY);
     homebrew_count = vshl_homebrew_scan(homebrew_titles, TITLE_CAPACITY);
     refresh_media_list();
+    refresh_plugin_inventory();
+    store_catalog_status = vshl_store_catalog_load_cache(&store_catalog);
     for (int i = 0; i < game_count; ++i) {
         games[i].title = installed_titles[i].title;
         games[i].title_id = installed_titles[i].title_id;
@@ -1000,7 +1132,17 @@ int main(void) {
     }
 
     update_featured_art();
+    vshl_store_network_start();
     while (1) {
+        int network_state = vshl_store_network_status();
+        if (!store_refresh_applied && network_state != 0 && network_state != 1) {
+            if (network_state == 2) {
+                store_catalog_status = vshl_store_catalog_load_cache(&store_catalog);
+                store_selected = 0;
+                store_detail = 0;
+            }
+            store_refresh_applied = 1;
+        }
         update_input();
         update_touch();
         if (featured_slide_offset > 0) {
@@ -1011,7 +1153,8 @@ int main(void) {
         draw_background();
         draw_header();
         if (settings_open) {
-            if (settings_detail) draw_settings_detail();
+            if (settings_detail && settings_selected == 0) draw_theme_page();
+            else if (settings_detail) draw_settings_detail();
             else draw_settings_page();
         } else if (active_category == 0) {
             draw_hero();
@@ -1024,8 +1167,10 @@ int main(void) {
             draw_media_page();
         } else if (active_category == 4) {
             draw_account_page();
+        } else if (system_view == 1) {
+            draw_plugins_page();
         } else {
-            draw_category_page();
+            draw_system_page();
         }
         draw_bottom_widgets();
         draw_quick_panel();

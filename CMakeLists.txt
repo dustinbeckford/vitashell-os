@@ -11,7 +11,7 @@ set(VITA_APP_NAME "VitaShell OS")
 set(VITA_TITLEID "VSHL00001")
 set(VITA_VERSION "01.00")
 
-add_executable(vitashell_os src/main.c src/content/library.c src/content/media.c)
+add_executable(vitashell_os src/main.c src/content/library.c src/content/media.c src/store/catalog.c src/store/cache.c src/store/network.c)
 target_compile_options(vitashell_os PRIVATE -Wall -Wextra -O2)
 
 # vita2d is a static library: its transitive dependencies must be linked
@@ -27,6 +27,11 @@ target_link_libraries(vitashell_os
     ScePvf_stub
     SceCommonDialog_stub
     SceSysmodule_stub
+    SceNet_stub
+    SceNetCtl_stub
+    SceKernelThreadMgr_stub
+    SceHttp_stub
+    SceSsl_stub
     SceDisplay_stub
     SceCtrl_stub
     SceTouch_stub
