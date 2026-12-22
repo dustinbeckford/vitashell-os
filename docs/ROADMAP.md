@@ -47,11 +47,12 @@
 ## Stage 1B: native PSVitaAlive catalog integration
 
 - [x] Confirm upstream public catalog endpoints and catalog file names.
+- [x] Inspect current compact V2 Homebrew record schema and key mapping.
 - [x] Review upstream client architecture: catalog cache, parser, image cache, download queue and installer are separate subsystems.
 - [x] Review upstream software and catalog licensing boundaries.
 - [x] Identify the R2-hosted download restriction: request written permission before using PSVitaAlive R2 URLs in VitaShell OS.
 - [ ] Add a bounded, asynchronous HTTP catalog fetcher with timeout, size cap and validated local cache.
-- [ ] Add a low-memory JSON parser for Homebrew catalog records.
+- [ ] Add a low-memory JSON parser for compact V2 Homebrew catalog records, with V1 compatibility only if justified by an upstream snapshot.
 - [ ] Add search, categories, sorting and product details using catalog metadata.
 - [ ] Add on-demand artwork downloads with bounded cache and safe image validation.
 - [ ] Implement download queue with cancellation, retry and partial-file cleanup.
