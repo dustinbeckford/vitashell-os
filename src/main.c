@@ -38,6 +38,8 @@ static int media_count;
 static int media_kind;
 static int media_selected;
 static int media_detail;
+static vita2d_texture *featured_art;
+static int featured_art_index = -1;
 static const unsigned int card_colors[CARD_COUNT] = {
     0xFF315FCB, 0xFF6B4B39, 0xFF263F62,
     0xFF357D79, 0xFF9B343A, 0xFF4C5472
@@ -112,15 +114,34 @@ static void draw_header(void) {
     draw_text(784, 91, 0.43f, rgba(93, 126, 184, 255), "L / R  CHANGE");
 }
 
+static void update_featured_art(void) {
+    if (game_count <= 0 || selected < 0 || selected >= game_count) return;
+    if (featured_art_index == selected) return;
+    if (featured_art) {
+        vita2d_free_texture(featured_art);
+        featured_art = NULL;
+    }
+    featured_art_index = selected;
+    const char *path = installed_titles[selected].hero_path;
+    if (path[0]) featured_art = vita2d_load_PNG_file(path);
+}
+
 static void draw_hero(void) {
     vita2d_draw_rectangle(40, 119, 880, 218, rgba(13, 29, 58, 255));
     vita2d_draw_rectangle(40, 119, 4, 218, rgba(61, 137, 255, 255));
     vita2d_draw_rectangle(44, 120, 876, 216, rgba(15, 34, 68, 255));
 
-    /* Layered panels create a cinematic stage for installed title artwork. */
-    vita2d_draw_rectangle(574, 120, 346, 216, rgba(18, 49, 96, 255));
-    vita2d_draw_rectangle(650, 120, 270, 216, rgba(28, 69, 132, 100));
-    vita2d_draw_rectangle(760, 120, 160, 216, rgba(62, 111, 190, 35));
+    /* Prefer the title's LiveArea background; retain a clean fallback. */
+    if (featured_art) {
+        float sx = 346.0f / vita2d_texture_get_width(featured_art);
+        float sy = 216.0f / vita2d_texture_get_height(featured_art);
+        vita2d_draw_texture_scale(featured_art, 574, 120, sx, sy);
+        vita2d_draw_rectangle(574, 120, 346, 216, rgba(5, 12, 27, 72));
+    } else {
+        vita2d_draw_rectangle(574, 120, 346, 216, rgba(18, 49, 96, 255));
+        vita2d_draw_rectangle(650, 120, 270, 216, rgba(28, 69, 132, 100));
+        vita2d_draw_rectangle(760, 120, 160, 216, rgba(62, 111, 190, 35));
+    }
     for (int i = 0; i < 7; ++i) {
         vita2d_draw_rectangle(600 + i * 42, 120, 1, 216,
                               rgba(174, 205, 255, 19));
@@ -180,7 +201,7 @@ static void draw_library(void) {
         vita2d_draw_rectangle(x + 2, CARD_Y + 2, CARD_W - 4, 62,
                               games[index].color);
         if (games[index].icon)
-            vita2d_draw_texture_scale(games[index].icon, x + 2, CARD_Y + 2,
+            vita2d_draw_texture_scale(games[index].icon, x + 35, CARD_Y + 2,
                                       0.48f, 0.48f);
         vita2d_draw_rectangle(x + 2, CARD_Y + 64, CARD_W - 4, 1,
                               rgba(255, 255, 255, 28));
@@ -462,6 +483,7 @@ static void update_touch(void) {
             if (x >= CARD_X && slot >= 0 && slot < visible &&
                 local_x < CARD_W) {
                 selected = first + slot;
+                update_featured_art();
                 launch_error = 0;
             }
         } else if (active_category == 0 && game_count > 0 && x >= 40 && x <= 920 &&
@@ -521,9 +543,11 @@ static void update_input(void) {
 
     if (pressed & SCE_CTRL_RIGHT) {
         if (selected < game_count - 1) selected++;
+        update_featured_art();
     }
     if (pressed & SCE_CTRL_LEFT) {
         if (selected > 0) selected--;
+        update_featured_art();
     }
     if ((pressed & SCE_CTRL_CROSS) && game_count > 0)
         launch_selected_title();
@@ -559,6 +583,7 @@ int main(void) {
             games[i].icon = vita2d_load_PNG_file(installed_titles[i].icon_path);
     }
 
+    update_featured_art();
     while (1) {
         update_input();
         update_touch();
@@ -582,6 +607,9 @@ int main(void) {
         sceKernelDelayThread(16666);
     }
 
+    if (featured_art) vita2d_free_texture(featured_art);
+    for (int i = 0; i < game_count; ++i)
+        if (games[i].icon) vita2d_free_texture(games[i].icon);
     vita2d_fini();
     sceKernelExitProcess(0);
     return 0;
