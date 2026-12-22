@@ -84,3 +84,17 @@ The published `catalog.json` is generated from canonical records. Never scrape o
 - Treat every remote field as untrusted display data; sanitize control characters before drawing.
 - Store source URLs exactly as supplied after validating scheme and length.
 - Keep author/category metadata optional so a missing secondary endpoint does not make the catalog unusable.
+
+## Parser implementation status
+
+A first C parser now exists at `src/store/catalog.c` with its public data structures in `src/store/catalog.h`, and is included in the application target. It recognizes the compact V2 Homebrew fields needed for a first list/detail view and only selects a VPK URL from a link explicitly typed `Download` and named `VPK`.
+
+This is parser groundwork, not a complete Store. It currently:
+- accepts a bounded input buffer up to 4 MiB;
+- uses a fixed 32,768-token arena (512 KiB) outside the thread stack;
+- stores at most 64 records;
+- skips malformed records, oversized display strings, escaped display strings and duplicate IDs;
+- does not decode JSON escapes or fetch network data;
+- does not establish download permission or install binaries.
+
+The fixed token arena may reject a full upstream catalog if it contains more than 32,768 JSON tokens. Before wiring the live endpoint, benchmark the current feed and replace the whole-document token table with a streaming/record-at-a-time parser if needed. The 4 MiB byte cap and token cap must be checked against the live catalog before claiming compatibility.
