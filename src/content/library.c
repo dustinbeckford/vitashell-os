@@ -158,3 +158,57 @@ int vshl_library_scan(VshlTitle *out, int capacity) {
     sceIoDclose(dir);
     return count;
 }
+
+
+int vshl_homebrew_scan(VshlTitle *out, int capacity) {
+    static VshlTitle installed[VSHL_MAX_TITLES];
+    static char config[4096];
+    const char *config_path = "ux0:data/vitashell-os/homebrew.txt";
+    if (!out || capacity <= 0) return 0;
+
+    int installed_count = vshl_library_scan(installed, VSHL_MAX_TITLES);
+    if (installed_count <= 0) return 0;
+
+    SceUID fd = sceIoOpen(config_path, SCE_O_RDONLY, 0);
+    if (fd < 0) return 0;
+    int bytes = (int)sceIoRead(fd, config, sizeof(config) - 1);
+    sceIoClose(fd);
+    if (bytes <= 0) return 0;
+    config[bytes] = '\0';
+
+    int count = 0;
+    char *line = config;
+    while (*line && count < capacity) {
+        char *end = line;
+        while (*end && *end != '\n' && *end != '\r') end++;
+        char saved = *end;
+        *end = '\0';
+
+        while (*line == ' ' || *line == '\t') line++;
+        size_t length = strlen(line);
+        while (length > 0 &&
+               (line[length - 1] == ' ' || line[length - 1] == '\t'))
+            line[--length] = '\0';
+
+        if (length > 0 && line[0] != '#' && valid_title_id(line)) {
+            for (int i = 0; i < installed_count && count < capacity; ++i) {
+                if (strcmp(installed[i].title_id, line) != 0) continue;
+                int duplicate = 0;
+                for (int j = 0; j < count; ++j) {
+                    if (strcmp(out[j].title_id, line) == 0) {
+                        duplicate = 1;
+                        break;
+                    }
+                }
+                if (!duplicate) out[count++] = installed[i];
+                break;
+            }
+        }
+
+        if (!saved) break;
+        *end = saved;
+        line = end + 1;
+        if (saved == '\r' && *line == '\n') line++;
+    }
+    return count;
+}
