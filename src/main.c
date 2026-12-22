@@ -68,8 +68,8 @@ static void draw_text(float x, float y, float scale,
 
 static void draw_background(void) {
     vita2d_clear_screen();
-    vita2d_draw_rectangle(0, 0, SCREEN_W, SCREEN_H, rgba(5, 9, 20, 255));
-    vita2d_draw_rectangle(0, 0, SCREEN_W, 352, rgba(9, 18, 39, 255));
+    vita2d_draw_rectangle(0, 0, SCREEN_W, SCREEN_H, theme_presets[active_theme].background);
+    vita2d_draw_rectangle(0, 0, SCREEN_W, 352, theme_presets[active_theme].upper);
 
     /* Restrained blue light bands give the hero area depth without assets. */
     for (int i = 0; i < 10; ++i) {
@@ -108,7 +108,7 @@ static void draw_header(void) {
         draw_text(x, 91, 0.57f, color, nav_items[i]);
         if (i == active_category) {
             vita2d_draw_rectangle(x, 103, widths[i], 3,
-                                  rgba(65, 143, 255, 255));
+                                  theme_presets[active_theme].accent);
         }
         x += widths[i] + 25;
     }
@@ -129,9 +129,9 @@ static void update_featured_art(void) {
 }
 
 static void draw_hero(void) {
-    vita2d_draw_rectangle(40, 119, 880, 218, rgba(13, 29, 58, 255));
-    vita2d_draw_rectangle(40, 119, 4, 218, rgba(61, 137, 255, 255));
-    vita2d_draw_rectangle(44, 120, 876, 216, rgba(15, 34, 68, 255));
+    vita2d_draw_rectangle(40, 119, 880, 218, theme_presets[active_theme].panel);
+    vita2d_draw_rectangle(40, 119, 4, 218, theme_presets[active_theme].accent);
+    vita2d_draw_rectangle(44, 120, 876, 216, theme_presets[active_theme].card);
 
     /* Prefer the title's LiveArea background; retain a clean fallback. */
     if (featured_art) {
@@ -203,7 +203,7 @@ static void draw_library(void) {
         unsigned int edge = active
             ? rgba(65, 143, 255, 255) : rgba(39, 58, 91, 255);
         unsigned int panel = active
-            ? rgba(24, 43, 75, 255) : rgba(13, 23, 42, 255);
+            ? theme_presets[active_theme].card : theme_presets[active_theme].panel;
         vita2d_draw_rectangle(x, CARD_Y, CARD_W, CARD_H, edge);
         vita2d_draw_rectangle(x + 2, CARD_Y + 2, CARD_W - 4,
                               CARD_H - 4, panel);
@@ -376,6 +376,33 @@ static void draw_media_page(void) {
               "LEFT / RIGHT TYPE   UP / DOWN SELECT   CROSS DETAILS");
 }
 
+static void draw_theme_page(void) {
+    const ThemePreset *active = &theme_presets[active_theme];
+    vita2d_draw_rectangle(40, 119, 880, 348, active->panel);
+    vita2d_draw_rectangle(40, 119, 4, 348, active->accent);
+    draw_text(72, 160, 0.55f, active->accent, "VITASHELL OS  /  THEME STUDIO");
+    draw_text(72, 204, 0.95f, rgba(250, 252, 255, 255), "CHOOSE YOUR DASHBOARD LOOK");
+    for (int i = 0; i < THEME_COUNT; ++i) {
+        int y = 244 + i * 64;
+        int is_selected = i == theme_selected;
+        unsigned int row = is_selected ? active->card : rgba(18, 27, 45, 255);
+        vita2d_draw_rectangle(72, y - 25, 816, 52, row);
+        vita2d_draw_rectangle(72, y - 25, 4, 52,
+                              is_selected ? theme_presets[i].accent : theme_presets[i].accent_soft);
+        vita2d_draw_rectangle(92, y - 13, 34, 28, theme_presets[i].background);
+        vita2d_draw_rectangle(130, y - 13, 34, 28, theme_presets[i].upper);
+        vita2d_draw_rectangle(168, y - 13, 34, 28, theme_presets[i].accent);
+        draw_text(224, y - 2, 0.48f, rgba(244, 247, 255, 255), theme_presets[i].name);
+        draw_text(540, y - 2, 0.39f, rgba(160, 184, 222, 255), theme_presets[i].description);
+        if (i == active_theme)
+            draw_text(810, y - 2, 0.38f, theme_presets[i].accent, "ACTIVE");
+    }
+    draw_text(72, 450, 0.43f, rgba(132, 169, 229, 255),
+              "UP / DOWN PREVIEW   CROSS APPLY");
+    draw_text(72, 481, 0.39f, rgba(132, 169, 229, 255),
+              "THEME CHANGES ARE SESSION-ONLY IN THIS BUILD");
+}
+
 static void draw_category_page(void) {
     static const char *headings[] = {
         "YOUR GAME LIBRARY", "HOMEBREW COLLECTION", "MEDIA CENTER",
@@ -475,7 +502,7 @@ static void update_touch(void) {
                     media_detail = 1;
                 }
             }
-        } else if (active_category == 1 && homebrew_count > 0 &&
+        } else if (active_category == 4 && y >= 210 && y < 430) {\n            int slot = (y - 210) / 64;\n            if (slot >= 0 && slot < THEME_COUNT) theme_selected = slot;\n        } else if (active_category == 1 && homebrew_count > 0 &&
                    y >= 216 && y < 444) {
             int slot = (y - 216) / 38;
             int first = homebrew_selected >= 6 ? homebrew_selected - 5 : 0;
