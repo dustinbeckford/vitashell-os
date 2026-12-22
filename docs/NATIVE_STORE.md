@@ -45,7 +45,7 @@ Include appropriate PSVitaAlive attribution and a CC BY 4.0 link for material ac
 Reference: https://github.com/VegettoSan/PSVitaAlive/blob/main/CATALOG_LICENSE.md
 
 ## Current status
-This document records the reviewed integration design and constraints. It does not claim native HTTP, catalog parsing, artwork caching, downloads or installation are implemented. The Store page now stays inside VitaShell OS and exposes native catalog-section navigation. The old PSVAS1178 launch handoff has been removed from the Store input and touch paths. Catalog networking and rendering of live entries are not connected yet; the Store explicitly reports that state rather than launching another application.
+This document records the reviewed integration design and constraints. The Store page stays inside VitaShell OS and does not launch the separate PSVAS1178 application. The compact Homebrew catalog parser, persistent cache, native list/detail view and background SceHttp refresh are implemented in source. Build verification is still pending after the latest compile-error fix; no physical Vita validation of the native Store networking has been performed.
 
 ## Current Homebrew schema contract
 
@@ -112,7 +112,7 @@ The current upstream client has advanced well beyond the original compact catalo
 
 Reference implementation: https://github.com/VegettoSan/PSVitaAlive/tree/main/Client%20PSVitaAlive
 
-**Not yet implemented:** HTTP transport, background catalog refresh, live catalog parsing into the Store UI, artwork loading, download queue, installation pipeline, account/community integration. No Vita hardware test has been performed for this change.
+**Not yet implemented:** artwork loading, search/category filtering, download queue, installation pipeline and account/community integration. Vita/PSP/PS1 feeds are not connected. The source implementation is not yet confirmed by a successful CI build after the latest compile-error fix, and no Vita hardware test has been performed.
 
 
 ## Native cache and HTTPS refresh milestone
