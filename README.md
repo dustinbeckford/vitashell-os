@@ -11,7 +11,8 @@ A PS5-inspired dashboard prototype for the PS Vita OLED (PCH-1000), firmware 3.6
 - Six-card scrolling viewport for up to 64 discovered titles.
 - Read-only scan of `ux0:app/` and bounds-checked extraction of `TITLE` from `sce_sys/param.sfo`.
 - Title ID fallback when metadata is missing or malformed.
-- Loads installed `icon0.png` from `ux0:appmeta/<TITLE_ID>/` or the app's `sce_sys/` directory when available.
+- Loads installed game icons from app `sce_sys` or appmeta locations, with multiple path fallbacks.
+- Uses installed LiveArea `bg0.png` artwork (or `pic0.png`) in the featured game panel when available.
 - D-pad navigation plus front touchscreen selection and featured-title launch request.
 - Live clock, battery percentage and visual quick panel.
 - Working six-section navigation using L/R shoulder buttons and touchscreen header selection.
