@@ -28,7 +28,10 @@ typedef struct {
 
 static GameCard games[TITLE_CAPACITY];
 static VshlTitle installed_titles[TITLE_CAPACITY];
+static VshlTitle homebrew_titles[TITLE_CAPACITY];
 static int game_count;
+static int homebrew_count;
+static int homebrew_selected;
 static const unsigned int card_colors[CARD_COUNT] = {
     0xFF315FCB, 0xFF6B4B39, 0xFF263F62,
     0xFF357D79, 0xFF9B343A, 0xFF4C5472
@@ -234,6 +237,47 @@ static void draw_quick_panel(void) {
 }
 
 
+static void draw_homebrew_page(void) {
+    vita2d_draw_rectangle(40, 119, 880, 348, rgba(13, 29, 58, 255));
+    vita2d_draw_rectangle(40, 119, 4, 348, rgba(61, 137, 255, 255));
+    draw_text(72, 164, 0.55f, rgba(100, 164, 255, 255),
+              "VITASHELL OS  /  HOMEBREW");
+    draw_text(72, 207, 0.95f, rgba(250, 252, 255, 255),
+              "YOUR HOMEBREW COLLECTION");
+
+    if (homebrew_count == 0) {
+        draw_text(72, 270, 0.58f, rgba(169, 193, 232, 255),
+                  "NO TITLES IN YOUR MANUAL HOMEBREW LIST");
+        draw_text(72, 315, 0.46f, rgba(132, 169, 229, 255),
+                  "ADD INSTALLED TITLE IDs TO:");
+        draw_text(72, 344, 0.46f, rgba(240, 245, 255, 255),
+                  "ux0:data/vitashell-os/homebrew.txt");
+        draw_text(72, 390, 0.43f, rgba(132, 169, 229, 255),
+                  "ONE TITLE ID PER LINE. LINES STARTING WITH # ARE IGNORED.");
+        return;
+    }
+
+    int first = homebrew_selected >= 6 ? homebrew_selected - 5 : 0;
+    int visible = homebrew_count - first;
+    if (visible > 6) visible = 6;
+    for (int slot = 0; slot < visible; ++slot) {
+        int index = first + slot;
+        int y = 238 + slot * 38;
+        unsigned int panel = index == homebrew_selected
+            ? rgba(31, 65, 111, 255) : rgba(18, 36, 64, 255);
+        vita2d_draw_rectangle(72, y - 22, 816, 31, panel);
+        vita2d_draw_rectangle(72, y - 22, 3, 31,
+            index == homebrew_selected
+                ? rgba(65, 143, 255, 255) : rgba(54, 82, 126, 255));
+        draw_text(88, y, 0.46f, rgba(240, 245, 255, 255),
+                  homebrew_titles[index].title);
+        draw_text(700, y, 0.39f, rgba(132, 169, 229, 255),
+                  homebrew_titles[index].title_id);
+    }
+    draw_text(72, 474, 0.42f, rgba(132, 169, 229, 255),
+              "UP / DOWN MOVE     CROSS LAUNCH");
+}
+
 static void draw_category_page(void) {
     static const char *headings[] = {
         "YOUR GAME LIBRARY", "HOMEBREW COLLECTION", "MEDIA CENTER",
@@ -278,11 +322,21 @@ static int clamp_int(int value, int low, int high) {
     return value;
 }
 
+static void launch_title_id(const char *title_id) {
+    if (!title_id || !title_id[0]) return;
+    char uri[64];
+    snprintf(uri, sizeof(uri), "psgm:play?titleid=%s", title_id);
+    launch_error = sceAppMgrLaunchAppByUri(0x20000, uri);
+}
+
 static void launch_selected_title(void) {
     if (game_count <= 0) return;
-    char uri[64];
-    snprintf(uri, sizeof(uri), "psgm:play?titleid=%s", games[selected].title_id);
-    launch_error = sceAppMgrLaunchAppByUri(0x20000, uri);
+    launch_title_id(games[selected].title_id);
+}
+
+static void launch_selected_homebrew(void) {
+    if (homebrew_count <= 0) return;
+    launch_title_id(homebrew_titles[homebrew_selected].title_id);
 }
 
 static void update_touch(void) {
@@ -307,6 +361,14 @@ static void update_touch(void) {
                 }
                 nav_x += widths[i] + 25;
             }
+        } else if (active_category == 1 && homebrew_count > 0 &&
+                   y >= 216 && y < 444) {
+            int slot = (y - 216) / 38;
+            int first = homebrew_selected >= 6 ? homebrew_selected - 5 : 0;
+            int visible = homebrew_count - first;
+            if (visible > 6) visible = 6;
+            if (slot >= 0 && slot < visible)
+                homebrew_selected = first + slot;
         } else if (active_category == 0 && game_count > 0 && y >= CARD_Y && y < CARD_Y + CARD_H) {
             int first = selected >= CARD_COUNT ? selected - CARD_COUNT + 1 : 0;
             int slot = (x - CARD_X) / (CARD_W + CARD_GAP);
@@ -342,6 +404,14 @@ static void update_input(void) {
 
     if (pressed & SCE_CTRL_RTRIGGER) change_category(1);
     if (pressed & SCE_CTRL_LTRIGGER) change_category(-1);
+    if (active_category == 1) {
+        if ((pressed & SCE_CTRL_DOWN) && homebrew_selected < homebrew_count - 1)
+            homebrew_selected++;
+        if ((pressed & SCE_CTRL_UP) && homebrew_selected > 0)
+            homebrew_selected--;
+        if (pressed & SCE_CTRL_CROSS) launch_selected_homebrew();
+        return;
+    }
     if (active_category != 0) return;
 
     if (pressed & SCE_CTRL_RIGHT) {
@@ -358,6 +428,7 @@ int main(void) {
     memset(installed_titles, 0, sizeof(installed_titles));
     memset(games, 0, sizeof(games));
     game_count = vshl_library_scan(installed_titles, TITLE_CAPACITY);
+    homebrew_count = vshl_homebrew_scan(homebrew_titles, TITLE_CAPACITY);
     for (int i = 0; i < game_count; ++i) {
         games[i].title = installed_titles[i].title;
         games[i].title_id = installed_titles[i].title_id;
@@ -391,6 +462,8 @@ int main(void) {
         if (active_category == 0) {
             draw_hero();
             draw_library();
+        } else if (active_category == 1) {
+            draw_homebrew_page();
         } else {
             draw_category_page();
         }
