@@ -52,7 +52,7 @@
 - [x] Review upstream software and catalog licensing boundaries.
 - [x] Identify the R2-hosted download restriction: request written permission before using PSVitaAlive R2 URLs in VitaShell OS.
 - [ ] Add a bounded, asynchronous HTTP catalog fetcher with timeout, size cap and validated local cache.
-- [ ] Add a low-memory JSON parser for compact V2 Homebrew catalog records, with V1 compatibility only if justified by an upstream snapshot.
+- [x] Add first bounded C parser for compact V2 Homebrew records (64-item output cap; live-feed token-cap benchmark still required).
 - [ ] Add search, categories, sorting and product details using catalog metadata.
 - [ ] Add on-demand artwork downloads with bounded cache and safe image validation.
 - [ ] Implement download queue with cancellation, retry and partial-file cleanup.
