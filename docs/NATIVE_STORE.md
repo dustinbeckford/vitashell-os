@@ -113,3 +113,14 @@ The current upstream client has advanced well beyond the original compact catalo
 Reference implementation: https://github.com/VegettoSan/PSVitaAlive/tree/main/Client%20PSVitaAlive
 
 **Not yet implemented:** HTTP transport, background catalog refresh, live catalog parsing into the Store UI, artwork loading, download queue, installation pipeline, account/community integration. No Vita hardware test has been performed for this change.
+
+
+## Native cache and HTTPS refresh milestone
+
+The Store now loads a validated Homebrew catalog from `ux0:data/vitashell-os/catalog.json` at startup and renders up to 64 parsed records in its native list/detail view. D-pad and touch input navigate the list; Cross opens details and Circle returns. Featured and Homebrew currently share the Homebrew cache; Vita/PSP/PS1 tabs are explicit unavailable states until their independent feeds and rights checks are implemented.
+
+A background worker now fetches the public Homebrew JSON endpoint with Vita `SceHttp`, enforces the 4 MiB response limit and HTTP 200 status, validates the full catalog before writing, and promotes a temporary file while retaining a backup during replacement. TLS server, hostname, validity-period and known-CA checks are explicitly enabled. If the device trust store cannot validate the endpoint, refresh fails closed and the existing cache remains available. The UI starts a refresh on launch and supports retry with SELECT.
+
+The parser now scans the top-level array and parses one object at a time. The live feed measured 3,019,889 bytes and approximately 129,911 string/container tokens in the previous whole-document approach, which exceeded its 32,768-token capacity. Streaming per-record parsing avoids requiring a giant whole-catalog token arena.
+
+This milestone is source-implemented but not yet CI- or hardware-verified. The worker/network stack initialization, TLS trust behavior on 3.65 Enso, SceHttp response handling, and cache promotion need build and physical-device testing. No TLS verification bypass is included.
