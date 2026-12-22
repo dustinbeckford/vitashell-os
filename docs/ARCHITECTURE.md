@@ -24,6 +24,13 @@ reads only each candidate's `sce_sys/param.sfo`, and extracts the `TITLE`
 string with bounds-checked parsing. The current limit is 64 titles, displayed
 through a six-card scrolling viewport.
 
+The Media page uses a separate read-only scanner in `src/content/media.c`.
+It lists supported file extensions from the top level of `ux0:music/`,
+`ux0:video/` and `ux0:picture/`, with a bounded 64-entry result set.
+It does not recurse into folders or modify files. The current UI supports
+type switching, list selection and displaying the selected path. Playback
+and image decoding are intentionally not claimed by this milestone.
+
 The Homebrew page is intentionally populated from an explicit allowlist at
 `ux0:data/vitashell-os/homebrew.txt`. Each non-comment line contains one
 installed Title ID. The scanner intersects those IDs with the bounded installed
